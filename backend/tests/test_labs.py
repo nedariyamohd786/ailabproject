@@ -1,0 +1,73 @@
+import pytest
+from fastapi.testclient import TestClient
+from backend.app.main import app
+
+client = TestClient(app)
+
+def test_get_labs_summary():
+    response = client.get("/api/labs")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+    assert data["architect_title"] == "IANT Network Architect"
+    assert data["total_labs"] == 4
+    assert data["total_workstations"] == 37
+    assert len(data["labs"]) == 4
+
+    # Verify Lab 1 has 11 PCs
+    lab1 = next(l for l in data["labs"] if l["id"] == "lab-1")
+    assert lab1["pc_count"] == 11
+    assert lab1["switch_ports"] == 24
+    assert "Netgear" in lab1["switch_model"]
+
+    # Verify Lab 3 is offline with 8 PCs
+    lab3 = next(l for l in data["labs"] if l["id"] == "lab-3")
+    assert lab3["pc_count"] == 8
+    assert lab3["is_offline"] is True
+
+def test_get_lab_detail():
+    response = client.get("/api/labs/lab-1")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+    assert data["lab"]["id"] == "lab-1"
+    assert len(data["lab"]["devices"]) == 11
+
+def test_get_devices_filter():
+    response = client.get("/api/devices?lab_id=lab-2")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 9
+    for d in data["devices"]:
+        assert d["lab_id"] == "lab-2"
+
+def test_get_topology():
+    response = client.get("/api/topology")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["gateway"]["ip"] == "10.123.122.175"
+    assert len(data["branches"]) == 4
+
+def test_set_online_all():
+    response = client.post("/api/devices/set-online-all")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+
+def test_manual_entry_offline():
+    response = client.post("/api/devices/manual", json={
+        "lab_id": "lab-3",
+        "name": "IANT-LAB3-TEST-PC",
+        "ip": "192.168.30.250",
+        "mac": "70-85-C2-99-99-99",
+        "switch_port": 12,
+        "processor": "Intel Core i5-9400",
+        "ram": "16 GB DDR4",
+        "storage": "512 GB SSD",
+        "os": "Windows 10 Pro",
+        "security": "Windows Defender",
+        "notes": "Test Automated Addition"
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
