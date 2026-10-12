@@ -17,7 +17,7 @@ def get_local_active_subnet() -> tuple[str, str]:
         local_ip = s.getsockname()[0]
         s.close()
     except Exception:
-        local_ip = "10.123.122.119"
+        local_ip = "192.168.1.28"
 
     # Assume /24 for standard Class C or private lab subnet
     parts = local_ip.split(".")
@@ -58,78 +58,146 @@ def ping_host(ip: str, timeout_ms: int = 200) -> bool:
 
 def scan_lab_network() -> Dict[str, Any]:
     """
-    Performs real-time subnet discovery and updates the 37 Lab PCs in the SQLite DB.
-    Preserves all hardware specifications so even when a device is offline,
-    its full details (Processor, RAM, Storage, MAC) remain viewable.
+    Performs real-time subnet discovery across all 37 PCs and 7 Core Infrastructure devices.
+    Parses live router ARP table and performs concurrent ICMP ping sweeps.
+    Returns discovered active IPs from router for static assignment binding.
     """
     start_time = time.time()
     local_ip, subnet = get_local_active_subnet()
+
+    # Active ping sweep on local subnet to wake up all hosts and refresh ARP table
+    try:
+        parts = local_ip.split(".")
+        subnet_prefix = f"{parts[0]}.{parts[1]}.{parts[2]}"
+        probe_ips = [f"{subnet_prefix}.{i}" for i in range(1, 255)]
+        with ThreadPoolExecutor(max_workers=50) as sweep_exec:
+            list(sweep_exec.map(lambda ip: ping_host(ip, timeout_ms=100), probe_ips))
+    except Exception:
+        pass
+
     arp_cache = get_arp_cache()
 
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # Fetch all devices
+    # 1. Fetch all PC devices
     rows = cursor.execute("SELECT id, lab_id, name, ip, mac, is_host_machine FROM devices").fetchall()
     devices = [dict(r) for r in rows]
 
+    # 2. Fetch all infrastructure devices
+    infra_rows = cursor.execute("SELECT id, name, category, ip, mac FROM infrastructure_devices").fetchall()
+    infra_devices = [dict(r) for r in infra_rows]
+
+    now_iso = datetime.now(timezone.utc).isoformat()
     online_count = 0
     offline_count = 0
-    now_iso = datetime.now(timezone.utc).isoformat()
 
-    def check_device(dev):
+    # Clean normalize MAC helper
+    def norm_mac(m: str) -> str:
+        return m.replace(":", "-").upper().strip() if m else ""
+
+    arp_mac_to_ip = {norm_mac(mac): ip for ip, mac in arp_cache.items()}
+    arp_ip_set = set(arp_cache.keys())
+
+    # Check PC status
+    def check_pc(dev):
         ip = dev["ip"]
+        mac = norm_mac(dev["mac"])
         is_host = dev["is_host_machine"] == 1
         lab_id = dev["lab_id"]
 
-        # If Lab 3 (Air-Gapped / Offline), keep it marked as offline
+        # Lab 3 is completely air-gapped / offline
         if lab_id == "lab-3":
-            return dev["id"], 0, False
+            return dev["id"], 0, False, "devices"
 
-        # Host machine is always online!
+        # Host machine running the server is always online
         if is_host or ip == local_ip:
-            return dev["id"], 1, True
+            return dev["id"], 1, True, "devices"
 
-        # Check ARP cache first (fastest, indicates active recent traffic)
-        if ip in arp_cache:
-            return dev["id"], 1, True
+        # Direct ARP match by IP or MAC
+        if ip in arp_ip_set or mac in arp_mac_to_ip:
+            return dev["id"], 1, True, "devices"
 
-        # Quick Ping
-        is_up = ping_host(ip, timeout_ms=150)
-        return dev["id"], (1 if is_up else 0), is_up
+        # Quick ICMP Ping
+        is_up = ping_host(ip, timeout_ms=120)
+        return dev["id"], (1 if is_up else 0), is_up, "devices"
 
-    # Parallel ping checks across up to 30 threads for speed (< 2 seconds total)
-    with ThreadPoolExecutor(max_workers=30) as executor:
-        futures = {executor.submit(check_device, d): d for d in devices}
+    # Check Infrastructure status
+    def check_infra(inf):
+        # Layer-2 switches operate transparently without IP addresses
+        if inf.get("category") == "switch":
+            return inf["id"], 1, True, "infrastructure_devices"
+
+        ip = inf["ip"]
+        mac = norm_mac(inf["mac"])
+
+        if ip in arp_ip_set or mac in arp_mac_to_ip:
+            return inf["id"], 1, True, "infrastructure_devices"
+
+        is_up = ping_host(ip, timeout_ms=120)
+        return inf["id"], (1 if is_up else 0), is_up, "infrastructure_devices"
+
+    all_targets = [("pc", d) for d in devices] + [("infra", inf) for inf in infra_devices]
+
+    with ThreadPoolExecutor(max_workers=35) as executor:
+        futures = []
+        for target_type, target in all_targets:
+            if target_type == "pc":
+                futures.append(executor.submit(check_pc, target))
+            else:
+                futures.append(executor.submit(check_infra, target))
+
         for future in as_completed(futures):
-            dev_id, status_code, is_up = future.result()
+            dev_id, status_code, is_up, table_name = future.result()
             if status_code == 1:
                 online_count += 1
                 cursor.execute(
-                    "UPDATE devices SET is_online = 1, last_seen = ? WHERE id = ?",
+                    f"UPDATE {table_name} SET is_online = 1, last_seen = ? WHERE id = ?",
                     (now_iso, dev_id)
                 )
             else:
                 offline_count += 1
-                # Update status but keep all hardware specs intact!
                 cursor.execute(
-                    "UPDATE devices SET is_online = 0 WHERE id = ?",
+                    f"UPDATE {table_name} SET is_online = 0 WHERE id = ?",
                     (dev_id,)
                 )
 
     conn.commit()
-    conn.close()
 
+    # 3. Compile list of discovered live hosts directly from physical router
+    discovered_hosts = []
+    # Index known IPs and MACs
+    known_devices_by_ip = {d["ip"]: d["name"] for d in devices}
+    for inf in infra_devices:
+        known_devices_by_ip[inf["ip"]] = inf["name"]
+
+    known_devices_by_mac = {norm_mac(d["mac"]): d["name"] for d in devices}
+    for inf in infra_devices:
+        known_devices_by_mac[norm_mac(inf["mac"])] = inf["name"]
+
+    for active_ip, active_mac in arp_cache.items():
+        n_mac = norm_mac(active_mac)
+        matched_name = known_devices_by_ip.get(active_ip) or known_devices_by_mac.get(n_mac)
+        discovered_hosts.append({
+            "ip": active_ip,
+            "mac": active_mac,
+            "is_matched": matched_name is not None,
+            "matched_device_name": matched_name or "Unassigned Host / Wi-Fi Device",
+            "type": "Router Gateway" if active_ip.endswith(".1") else "Network Client"
+        })
+
+    conn.close()
     duration = round((time.time() - start_time) * 1000, 1)
 
     return {
         "status": "completed",
         "subnet": subnet,
         "local_host_ip": local_ip,
-        "scanned_devices_count": len(devices),
+        "scanned_devices_count": len(all_targets),
         "online_count": online_count,
         "offline_count": offline_count,
         "scan_duration_ms": duration,
         "arp_active_ips": list(arp_cache.keys()),
+        "discovered_hosts": discovered_hosts,
         "timestamp": now_iso
     }

@@ -11,6 +11,7 @@ import type {
   LabDevice,
   ScanResult,
   TopologyResponse,
+  AuditResponse,
 } from '../types';
 
 const API_BASE = '/api';
@@ -117,6 +118,33 @@ export const api = {
   getTopology: async (): Promise<TopologyResponse> => {
     const res = await fetch(`${API_BASE}/topology`);
     if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to fetch topology`);
+    return await res.json();
+  },
+
+  // Phase 3: Network Audit & Inventory
+  getAuditReport: async (): Promise<AuditResponse> => {
+    const res = await fetch(`${API_BASE}/audit`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to fetch audit report`);
+    return await res.json();
+  },
+
+  updateDeviceNetwork: async (deviceId: string, ip: string, mac: string): Promise<{ status: string; message: string }> => {
+    const res = await fetch(`${API_BASE}/devices/${deviceId}/network`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ip, mac }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to update device network`);
+    return await res.json();
+  },
+
+  batchUpdateNetwork: async (updates: { id: string; ip: string; mac: string }[]): Promise<{ status: string; updated_count: number }> => {
+    const res = await fetch(`${API_BASE}/devices/batch-network`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ updates }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to batch update network`);
     return await res.json();
   },
 };

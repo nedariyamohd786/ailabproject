@@ -1,9 +1,6 @@
 import sqlite3
 import os
-import platform
-import psutil
 from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional
 
 DB_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
 DB_PATH = os.path.join(DB_DIR, "iant_labs.db")
@@ -14,12 +11,20 @@ def get_db_connection() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     return conn
 
-def init_db():
-    """Initializes tables and seeds the 4 Labs and 37 PCs with realistic hardware specs."""
+def format_storage(hdd: str, ssd: str) -> str:
+    if hdd != "None" and ssd != "None":
+        return f"SSD: {ssd} + HDD: {hdd}"
+    elif ssd != "None":
+        return f"SSD: {ssd} (HDD: None)"
+    elif hdd != "None":
+        return f"HDD: {hdd} (SSD: None)"
+    return "None"
+
+def init_db(force_reseed: bool = False):
+    """Initializes tables and seeds the 4 Labs and 37 PCs from the IANT Palanpur Audit Report."""
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # 1. Labs Table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS labs (
         id TEXT PRIMARY KEY,
@@ -36,7 +41,6 @@ def init_db():
     )
     """)
 
-    # 2. Devices Table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS devices (
         id TEXT PRIMARY KEY,
@@ -54,13 +58,41 @@ def init_db():
         is_host_machine INTEGER DEFAULT 0,
         last_seen TEXT,
         notes TEXT,
+        connection_type TEXT DEFAULT 'wired',
+        company TEXT,
+        hdd TEXT,
+        ssd TEXT,
+        mouse TEXT,
+        monitor TEXT,
+        keyboard TEXT,
+        status TEXT DEFAULT 'On',
         FOREIGN KEY (lab_id) REFERENCES labs (id)
     )
     """)
 
-    conn.commit()
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS infrastructure_devices (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        brand TEXT NOT NULL,
+        model TEXT NOT NULL,
+        location TEXT NOT NULL,
+        connection_type TEXT NOT NULL,
+        ip TEXT NOT NULL,
+        mac TEXT NOT NULL,
+        is_online INTEGER DEFAULT 1,
+        last_seen TEXT,
+        specs TEXT,
+        notes TEXT
+    )
+    """)
 
-    # Seed Labs if not present
+    if force_reseed:
+        cursor.execute("DELETE FROM devices")
+        cursor.execute("DELETE FROM labs")
+        conn.commit()
+
     cursor.execute("SELECT COUNT(*) FROM labs")
     lab_count = cursor.fetchone()[0]
 
@@ -68,55 +100,55 @@ def init_db():
         labs_data = [
             (
                 "lab-1",
-                "Lab 1 (Primary Networking & Cloud Lab)",
-                "High-performance lab configured for Cisco, Red Hat, and Azure training.",
+                "Lab 1 (Software): 11 Systems",
+                "Software training lab connected to ISP Cable (GTPL-80Mbps Plan).",
                 0,
-                "Netgear 24-Port Fast Ethernet Switch",
+                "Lab 1 Switch (24-Port)",
                 "Netgear ProSAFE JFS524 / 24-Port 100Mbps",
                 24,
                 "100 Mbps",
-                "10.123.122.2",
-                "28-C6-8E-45-12-01",
-                "10.123.122.0/24"
+                "Unmanaged (Layer 2)",
+                "—",
+                "192.168.1.0/24"
             ),
             (
                 "lab-2",
-                "Lab 2 (Cybersecurity & Ethical Hacking Lab)",
-                "Security operations & penetration testing lab on isolated LAN segment.",
+                "Lab 2 (Basic Lab): 9 Systems",
+                "Basic computing lab connected via uplink cable from Lab 1 Switch.",
                 0,
-                "Netgear 24-Port Fast Ethernet Switch",
-                "Netgear ProSAFE FS724T / 24-Port Smart Managed",
+                "Lab 2 Switch (24-Port)",
+                "Netgear ProSAFE FS724T / 24-Port",
                 24,
                 "100 Mbps",
-                "10.123.122.3",
-                "28-C6-8E-45-12-02",
-                "10.123.122.0/24"
+                "Unmanaged (Layer 2)",
+                "—",
+                "192.168.1.0/24"
             ),
             (
                 "lab-3",
-                "Lab 3 (Air-Gapped / Offline Hardware Lab)",
-                "Completely isolated, air-gapped lab without external internet access.",
+                "Lab 3 Hall: 8 Systems (Offline)",
+                "Standalone offline lab with 8 PCs and no switch. No Internet — Will Be In Future.",
                 1, # OFFLINE LAB
-                "Netgear 24-Port Unmanaged Switch",
-                "Netgear JFS524 / 24-Port 100Mbps Standalone",
-                24,
-                "100 Mbps",
-                "192.168.30.1",
-                "28-C6-8E-45-12-03",
-                "192.168.30.0/24 (Offline)"
+                "No Switch Installed",
+                "None (No Switch Installed)",
+                0,
+                "Offline",
+                "None",
+                "None",
+                "No Internet — Will Be In Future"
             ),
             (
                 "lab-4",
-                "Lab 4 (Systems & Software Development Lab)",
-                "Full-stack development and database administration lab.",
+                "Lab 4 Hall: 9 Systems",
+                "Hall lab with 9 PCs and switch connected via direct cable from Router.",
                 0,
-                "Netgear 24-Port Fast Ethernet Switch",
+                "Lab 4 Switch (24-Port)",
                 "Netgear ProSAFE JFS524 / 24-Port 100Mbps",
                 24,
                 "100 Mbps",
-                "10.123.122.4",
-                "28-C6-8E-45-12-04",
-                "10.123.122.0/24"
+                "Unmanaged (Layer 2)",
+                "—",
+                "192.168.1.0/24"
             )
         ]
         cursor.executemany("""
@@ -125,190 +157,394 @@ def init_db():
         """, labs_data)
         conn.commit()
 
-    # Seed Devices (Total 37: Lab 1 = 11, Lab 2 = 9, Lab 3 = 8, Lab 4 = 9)
     cursor.execute("SELECT COUNT(*) FROM devices")
     device_count = cursor.fetchone()[0]
 
     if device_count == 0:
-        # Detect host specs from this machine
-        host_ram_gb = round(psutil.virtual_memory().total / (1024**3))
-        host_cores = psutil.cpu_count(logical=True)
-        host_processor = f"Intel Core / {host_cores} Logical Cores @ 2.40GHz"
-        host_os = f"{platform.system()} {platform.release()}"
-        
-        # Primary storage disk
-        try:
-            c_usage = psutil.disk_usage("C:\\")
-            host_disk = f"{round(c_usage.total / (1024**3))} GB NVMe SSD"
-        except Exception:
-            host_disk = "256 GB NVMe SSD"
-
         now_iso = datetime.now(timezone.utc).isoformat()
         devices_to_insert = []
 
-        # --- LAB 1: 11 PCs (PC01 is this active host laptop!) ---
-        # PC01: Host Machine with real IP and MAC
-        devices_to_insert.append((
-            "lab1-pc01",
-            "lab-1",
-            "IANT-LAB1-PC01 (Instructor Host)",
-            "10.123.122.119",
-            "D8-C0-A6-F6-36-0D",
-            1,
-            host_processor,
-            f"{host_ram_gb} GB DDR4",
-            host_disk,
-            host_os,
-            "Windows Defender (Real-Time Protection Active)",
-            1, # Online!
-            1, # Is Host Machine!
-            now_iso,
-            "Active Instructor workstation monitoring the lab."
-        ))
-
-        # PC02 to PC11
-        lab1_specs = [
-            ("Intel Core i5-10400 @ 2.90GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro 64-bit"),
-            ("Intel Core i5-10400 @ 2.90GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro 64-bit"),
-            ("Intel Core i5-11400 @ 2.60GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro 64-bit"),
-            ("Intel Core i5-11400 @ 2.60GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro 64-bit"),
-            ("Intel Core i5-11400 @ 2.60GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro 64-bit"),
-            ("Intel Core i5-10400 @ 2.90GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro 64-bit"),
-            ("Intel Core i3-10100 @ 3.60GHz", "8 GB DDR4", "256 GB SATA SSD", "Windows 10 Pro 64-bit"),
-            ("Intel Core i3-10100 @ 3.60GHz", "8 GB DDR4", "256 GB SATA SSD", "Windows 10 Pro 64-bit"),
-            ("Intel Core i5-11400 @ 2.60GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro 64-bit"),
-            ("Intel Core i5-10400 @ 2.90GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro 64-bit"),
+        # Exact Audit Report Data: (sys_no, company, processor, hdd, ssd, ram, mouse, monitor, keyboard)
+        # --- LAB 1 (Software) (11 Systems) ---
+        lab1_audit = [
+            (1,  "Lenovo",     "Intel i5", "None",  "128GB", "4GB",   "Lapcare", "BenQ",      "Logitech"),
+            (2,  "Lenovo",     "Intel i5", "None",  "128GB", "6GB",   "Lapcare", "SecureEye", "Lapcare"),
+            (3,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Lapcare", "HCL",       "Lapcare"),
+            (4,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "EVM",       "Lapcare"),
+            (5,  "HP",         "Intel i3", "500GB", "128GB", "12 GB", "Lapcare", "ViewSonic", "Ant Esports"),
+            (6,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "ViewSonic", "Lapcare"),
+            (7,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "Acer",      "Prodot"),
+            (8,  "Consistent", "Intel i3", "None",  "128GB", "8GB",   "Prodot",  "EVM",       "Lenovo"),
+            (9,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Lapcare", "ViewSonic", "Logitech"),
+            (10, "Lenovo",     "Intel i5", "None",  "128GB", "8GB",   "Prodot",  "ViewSonic", "Lapcare"),
+            (11, "Lenovo",     "Intel i5", "500GB", "128GB", "8GB",   "Lapcare", "ViewSonic", "Lapcare"),
         ]
 
-        for i, (cpu, ram, disk, os_name) in enumerate(lab1_specs, start=2):
-            pc_num = f"{i:02d}"
-            ip = f"10.123.122.{10 + i}"
-            mac = f"14-CB-19-89-41-{20 + i:02x}".upper()
-            devices_to_insert.append((
-                f"lab1-pc{pc_num}",
-                "lab-1",
-                f"IANT-LAB1-PC{pc_num}",
-                ip,
-                mac,
-                i,
-                cpu,
-                ram,
-                disk,
-                os_name,
-                "Windows Defender (Active)",
-                1, # Online
-                0,
-                now_iso,
-                "Standard Workstation"
-            ))
-
-        # --- LAB 2: 9 PCs ---
-        lab2_specs = [
-            ("Intel Core i7-10700 @ 2.90GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro"),
-            ("Intel Core i7-10700 @ 2.90GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro"),
-            ("Intel Core i5-11400 @ 2.60GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 10 Pro"),
-            ("Intel Core i5-11400 @ 2.60GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro"),
-            ("Intel Core i5-11400 @ 2.60GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro"),
-            ("Intel Core i5-10400 @ 2.90GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro"),
-            ("Intel Core i5-10400 @ 2.90GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro"),
-            ("Intel Core i7-10700 @ 2.90GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro"),
-            ("Intel Core i5-11400 @ 2.60GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro"),
+        # --- LAB 2 (Basic Lab) (9 Systems) ---
+        lab2_audit = [
+            (1, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
+            (2, "HP",         "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "AOC",       "Logitech"),
+            (3, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
+            (4, "HP",         "Intel i3",   "None",  "128GB", "8GB", "LENOVO",  "ViewSonic", "Prodot"),
+            (5, "Intex",      "Intel i3",   "250GB", "128GB", "4GB", "Prodot",  "TECHCOM",   "Prodot"),
+            (6, "HP",         "Core 2 Duo", "None",  "128GB", "4GB", "Prodot",  "Necola",    "PCS"),
+            (7, "HP",         "Intel i3",   "500GB", "None",  "6GB", "Prodot",  "EVM",       "Techcom"),
+            (8, "HP",         "Intel i3",   "500GB", "None",  "8GB", "Lapcare", "ViewSonic", "Lapcare"),
+            (9, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "SecureEye", "Prodot"),
         ]
-        for i, (cpu, ram, disk, os_name) in enumerate(lab2_specs, start=1):
-            pc_num = f"{i:02d}"
-            ip = f"10.123.122.{30 + i}"
-            mac = f"2C-FD-A1-44-10-{10 + i:02x}".upper()
-            devices_to_insert.append((
-                f"lab2-pc{pc_num}",
-                "lab-2",
-                f"IANT-LAB2-PC{pc_num}",
-                ip,
-                mac,
-                i,
-                cpu,
-                ram,
-                disk,
-                os_name,
-                "Windows Defender (Active)",
-                1, # Online
-                0,
-                now_iso,
-                "Cybersecurity Workstation"
-            ))
 
-        # --- LAB 3: 8 PCs (OFFLINE LAB / Air-Gapped) ---
-        lab3_specs = [
-            ("Intel Core i3-9100 @ 3.60GHz", "8 GB DDR4", "1 TB 7200RPM HDD", "Windows 10 Pro (Air-Gapped)"),
-            ("Intel Core i3-9100 @ 3.60GHz", "8 GB DDR4", "1 TB 7200RPM HDD", "Windows 10 Pro (Air-Gapped)"),
-            ("Intel Core i3-9100 @ 3.60GHz", "8 GB DDR4", "500 GB SATA SSD", "Windows 10 Pro (Air-Gapped)"),
-            ("Intel Core i3-9100 @ 3.60GHz", "8 GB DDR4", "500 GB SATA SSD", "Windows 10 Pro (Air-Gapped)"),
-            ("Intel Core i5-8400 @ 2.80GHz", "16 GB DDR4", "1 TB HDD + 256GB SSD", "Windows 10 Pro (Air-Gapped)"),
-            ("Intel Core i5-8400 @ 2.80GHz", "16 GB DDR4", "1 TB HDD + 256GB SSD", "Windows 10 Pro (Air-Gapped)"),
-            ("Intel Core i3-9100 @ 3.60GHz", "8 GB DDR4", "1 TB 7200RPM HDD", "Windows 10 Pro (Air-Gapped)"),
-            ("Intel Core i3-9100 @ 3.60GHz", "8 GB DDR4", "1 TB 7200RPM HDD", "Windows 10 Pro (Air-Gapped)"),
+        # --- LAB 3 Hall (8 Systems - OFFLINE, NO SWITCH, NO INTERNET WILL BE IN FUTURE) ---
+        lab3_audit = [
+            (1, "Lenovo",     "Core 2 Duo", "500GB", "None",  "4GB", "Prodot",   "Philips",   "Techcom"),
+            (2, "HP",         "Intel i3",   "500GB", "None",  "4GB", "LogiTech", "Acer",      "Lapcare"),
+            (3, "Intex",      "Intel i3",   "None",  "128GB", "4GB", "Lapcare",  "Necola",    "Lapcare"),
+            (4, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare",  "Krystaaa",  "Hammock"),
+            (5, "HP",         "Intel i3",   "500GB", "None",  "4GB", "Lapcare",  "SecureEye", "Hammock"),
+            (6, "HP",         "Core 2 Duo", "250GB", "None",  "2GB", "Prodot",   "SecureEye", "Logitech"),
+            (7, "HP",         "Intel i3",   "None",  "128GB", "2GB", "RTM",      "ViewSonic", "Prodot"),
+            (8, "Intex",      "Intel i3",   "None",  "128GB", "8GB", "NONE",     "ViewSonic", "Logitech"),
         ]
-        for i, (cpu, ram, disk, os_name) in enumerate(lab3_specs, start=1):
-            pc_num = f"{i:02d}"
-            ip = f"192.168.30.{100 + i}" # Air-gapped subnet
-            mac = f"70-85-C2-91-33-{10 + i:02x}".upper()
-            devices_to_insert.append((
-                f"lab3-pc{pc_num}",
-                "lab-3",
-                f"IANT-LAB3-PC{pc_num} (Offline)",
-                ip,
-                mac,
-                i,
-                cpu,
-                ram,
-                disk,
-                os_name,
-                "Windows Defender (Offline Database)",
-                0, # OFFLINE by default
-                0,
-                now_iso,
-                "Air-Gapped Hardware Lab - No external internet"
-            ))
 
-        # --- LAB 4: 9 PCs ---
-        lab4_specs = [
-            ("Intel Core i5-11400 @ 2.60GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro"),
-            ("Intel Core i5-11400 @ 2.60GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro"),
-            ("Intel Core i5-10400 @ 2.90GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro"),
-            ("Intel Core i5-10400 @ 2.90GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro"),
-            ("Intel Core i7-10700 @ 2.90GHz", "32 GB DDR4", "1 TB NVMe SSD", "Windows 11 Pro"),
-            ("Intel Core i5-11400 @ 2.60GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro"),
-            ("Intel Core i5-10400 @ 2.90GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro"),
-            ("Intel Core i5-10400 @ 2.90GHz", "8 GB DDR4", "256 GB NVMe SSD", "Windows 10 Pro"),
-            ("Intel Core i7-10700 @ 2.90GHz", "16 GB DDR4", "512 GB NVMe SSD", "Windows 11 Pro"),
+        # --- LAB 4 Hall (9 Systems - Direct Router Cable to Switch) ---
+        lab4_audit = [
+            (1, "HP",         "Intel i3", "None",  "128GB", "2GB", "Prodot",  "Wipro",     "Lapcare"),
+            (2, "HP",         "Intel i3", "500GB", "None",  "4GB", "Lapcare", "BenQ",      "Lapcare"),
+            (3, "HP",         "Intel i3", "250GB", "None",  "8GB", "Prodot",  "SecureEye", "Prodot"),
+            (4, "HP",         "Intel i5", "500GB", "None",  "2GB", "NONE",    "Acer",      "Logitech"),
+            (5, "Consistent", "Intel i3", "None",  "128GB", "4GB", "Prodot",  "Intex",     "Lapcare"),
+            (6, "HP",         "Intel i3", "500GB", "None",  "4GB", "Prodot",  "Acer",      "Prodot"),
+            (7, "Consistent", "Intel i3", "None",  "128GB", "4GB", "NONE",    "ViewSonic", "Lapcare"),
+            (8, "Consistent", "Intel i3", "None",  "128GB", "4GB", "Prodot",  "Intex",     "Logitech"),
+            (9, "Consistent", "Intel i3", "None",  "128GB", "4GB", "Prodot",  "SecureEye", "Lapcare"),
         ]
-        for i, (cpu, ram, disk, os_name) in enumerate(lab4_specs, start=1):
-            pc_num = f"{i:02d}"
-            ip = f"10.123.122.{60 + i}"
-            mac = f"54-E1-AD-22-80-{10 + i:02x}".upper()
-            devices_to_insert.append((
-                f"lab4-pc{pc_num}",
-                "lab-4",
-                f"IANT-LAB4-PC{pc_num}",
-                ip,
-                mac,
-                i,
-                cpu,
-                ram,
-                disk,
-                os_name,
-                "Windows Defender (Active)",
-                1, # Online
-                0,
-                now_iso,
-                "Development & Database Workstation"
-            ))
+
+        all_audit_labs = [
+            ("lab-1", "lab1-pc", lab1_audit, 1),
+            ("lab-2", "lab2-pc", lab2_audit, 1),
+            ("lab-3", "lab3-pc", lab3_audit, 0),
+            ("lab-4", "lab4-pc", lab4_audit, 1),
+        ]
+
+        for lab_id, prefix, audit_data, default_online in all_audit_labs:
+            for sys_no, company, cpu, hdd, ssd, ram, mouse, monitor, keyboard in audit_data:
+                pc_num = f"{sys_no:02d}"
+                is_host = 1 if (lab_id == "lab-1" and sys_no == 1) else 0
+                if lab_id == "lab-1":
+                    ip = "192.168.1.28" if sys_no == 1 else f"192.168.1.{10 + sys_no}"
+                    mac = "00-EE-E9-F6-FB-BE" if sys_no == 1 else f"14-CB-19-89-41-{20 + sys_no:02x}".upper()
+                elif lab_id == "lab-2":
+                    ip = f"192.168.1.{30 + sys_no}"
+                    mac = f"2C-FD-A1-44-10-{10 + sys_no:02x}".upper()
+                elif lab_id == "lab-3":
+                    ip = "Offline (No Internet)"
+                    mac = f"70-85-C2-91-33-{10 + sys_no:02x}".upper()
+                else:
+                    ip = f"192.168.1.{60 + sys_no}"
+                    mac = f"54-E1-AD-22-80-{10 + sys_no:02x}".upper()
+
+                notes = f"Company: {company} | Monitor: {monitor} | Keyboard: {keyboard} | Mouse: {mouse} | HDD: {hdd} | SSD: {ssd}"
+                conn_type = "airgap" if lab_id == "lab-3" else "wired"
+                devices_to_insert.append((
+                    f"{prefix}{pc_num}",
+                    lab_id,
+                    f"PC-{sys_no} ({company})",
+                    ip,
+                    mac,
+                    sys_no,
+                    cpu,
+                    ram,
+                    format_storage(hdd, ssd),
+                    "Windows 10",
+                    f"KB: {keyboard} • Mouse: {mouse}",
+                    default_online,
+                    is_host,
+                    now_iso,
+                    notes,
+                    conn_type,
+                    company,
+                    hdd,
+                    ssd,
+                    mouse,
+                    monitor,
+                    keyboard,
+                    "On"
+                ))
 
         cursor.executemany("""
-        INSERT INTO devices (id, lab_id, name, ip, mac, switch_port, processor, ram, storage, os, security, is_online, is_host_machine, last_seen, notes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO devices (
+            id, lab_id, name, ip, mac, switch_port, processor, ram, storage, os, security,
+            is_online, is_host_machine, last_seen, notes, connection_type, company, hdd, ssd, mouse, monitor, keyboard, status
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, devices_to_insert)
         conn.commit()
 
+    # Ensure all required hardware columns exist on devices table
+    cursor.execute("PRAGMA table_info(devices)")
+    cols = [c[1] for c in cursor.fetchall()]
+    new_columns = {
+        "connection_type": "TEXT DEFAULT 'wired'",
+        "company": "TEXT",
+        "hdd": "TEXT",
+        "ssd": "TEXT",
+        "mouse": "TEXT",
+        "monitor": "TEXT",
+        "keyboard": "TEXT",
+        "status": "TEXT DEFAULT 'On'",
+    }
+    for col_name, col_def in new_columns.items():
+        if col_name not in cols:
+            cursor.execute(f"ALTER TABLE devices ADD COLUMN {col_name} {col_def}")
+            conn.commit()
+
+    # Clean up test artifacts (remove any device not part of the standard 37 PCs)
+    cursor.execute("DELETE FROM devices WHERE id = 'lab-3-pc12'")
+    conn.commit()
+
+    # Audit Data Definitions for Migration & Sync
+    lab1_audit = [
+        (1,  "Lenovo",     "Intel i5", "None",  "128GB", "4GB",   "Lapcare", "BenQ",      "Logitech"),
+        (2,  "Lenovo",     "Intel i5", "None",  "128GB", "6GB",   "Lapcare", "SecureEye", "Lapcare"),
+        (3,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Lapcare", "HCL",       "Lapcare"),
+        (4,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "EVM",       "Lapcare"),
+        (5,  "HP",         "Intel i3", "500GB", "128GB", "12 GB", "Lapcare", "ViewSonic", "Ant Esports"),
+        (6,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "ViewSonic", "Lapcare"),
+        (7,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "Acer",      "Prodot"),
+        (8,  "Consistent", "Intel i3", "None",  "128GB", "8GB",   "Prodot",  "EVM",       "Lenovo"),
+        (9,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Lapcare", "ViewSonic", "Logitech"),
+        (10, "Lenovo",     "Intel i5", "None",  "128GB", "8GB",   "Prodot",  "ViewSonic", "Lapcare"),
+        (11, "Lenovo",     "Intel i5", "500GB", "128GB", "8GB",   "Lapcare", "ViewSonic", "Lapcare"),
+    ]
+    lab2_audit = [
+        (1, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
+        (2, "HP",         "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "AOC",       "Logitech"),
+        (3, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
+        (4, "HP",         "Intel i3",   "None",  "128GB", "8GB", "LENOVO",  "ViewSonic", "Prodot"),
+        (5, "Intex",      "Intel i3",   "250GB", "128GB", "4GB", "Prodot",  "TECHCOM",   "Prodot"),
+        (6, "HP",         "Core 2 Duo", "None",  "128GB", "4GB", "Prodot",  "Necola",    "PCS"),
+        (7, "HP",         "Intel i3",   "500GB", "None",  "6GB", "Prodot",  "EVM",       "Techcom"),
+        (8, "HP",         "Intel i3",   "500GB", "None",  "8GB", "Lapcare", "ViewSonic", "Lapcare"),
+        (9, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "SecureEye", "Prodot"),
+    ]
+    lab3_audit = [
+        (1, "Lenovo",     "Core 2 Duo", "500GB", "None",  "4GB", "Prodot",   "Philips",   "Techcom"),
+        (2, "HP",         "Intel i3",   "500GB", "None",  "4GB", "LogiTech", "Acer",      "Lapcare"),
+        (3, "Intex",      "Intel i3",   "None",  "128GB", "4GB", "Lapcare",  "Necola",    "Lapcare"),
+        (4, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare",  "Krystaaa",  "Hammock"),
+        (5, "HP",         "Intel i3",   "500GB", "None",  "4GB", "Lapcare",  "SecureEye", "Hammock"),
+        (6, "HP",         "Core 2 Duo", "250GB", "None",  "2GB", "Prodot",   "SecureEye", "Logitech"),
+        (7, "HP",         "Intel i3",   "None",  "128GB", "2GB", "RTM",      "ViewSonic", "Prodot"),
+        (8, "Intex",      "Intel i3",   "None",  "128GB", "8GB", "NONE",     "ViewSonic", "Logitech"),
+    ]
+    lab4_audit = [
+        (1, "HP",         "Intel i3", "None",  "128GB", "2GB", "Prodot",  "Wipro",     "Lapcare"),
+        (2, "HP",         "Intel i3", "500GB", "None",  "4GB", "Lapcare", "BenQ",      "Lapcare"),
+        (3, "HP",         "Intel i3", "250GB", "None",  "8GB", "Prodot",  "SecureEye", "Prodot"),
+        (4, "HP",         "Intel i5", "500GB", "None",  "2GB", "NONE",    "Acer",      "Logitech"),
+        (5, "Consistent", "Intel i3", "None",  "128GB", "4GB", "Prodot",  "Intex",     "Lapcare"),
+        (6, "HP",         "Intel i3", "500GB", "None",  "4GB", "Prodot",  "Acer",      "Prodot"),
+        (7, "Consistent", "Intel i3", "None",  "128GB", "4GB", "NONE",    "ViewSonic", "Lapcare"),
+        (8, "Consistent", "Intel i3", "None",  "128GB", "4GB", "Prodot",  "Intex",     "Logitech"),
+        (9, "Consistent", "Intel i3", "None",  "128GB", "4GB", "Prodot",  "SecureEye", "Lapcare"),
+    ]
+
+    all_audit_labs = [
+        ("lab-1", "lab1-pc", lab1_audit, 1),
+        ("lab-2", "lab2-pc", lab2_audit, 1),
+        ("lab-3", "lab3-pc", lab3_audit, 0),
+        ("lab-4", "lab4-pc", lab4_audit, 1),
+    ]
+
+    # Synchronize all 37 workstations with the official October 2026 Audit Report
+    valid_ids = []
+    now_iso = datetime.now(timezone.utc).isoformat()
+    for lab_id, prefix, audit_data, default_online in all_audit_labs:
+        for sys_no, company, cpu, hdd, ssd, ram, mouse, monitor, keyboard in audit_data:
+            dev_id = f"{prefix}{sys_no:02d}"
+            valid_ids.append(dev_id)
+            notes = f"Company: {company} | Monitor: {monitor} | Keyboard: {keyboard} | Mouse: {mouse} | HDD: {hdd} | SSD: {ssd}"
+            conn_type = "airgap" if lab_id == "lab-3" else "wired"
+            is_host = 1 if (lab_id == "lab-1" and sys_no == 1) else 0
+
+            cursor.execute("""
+            UPDATE devices
+            SET company = ?, processor = ?, os = 'Windows 10', hdd = ?, ssd = ?, ram = ?,
+                mouse = ?, monitor = ?, keyboard = ?, status = 'On',
+                storage = ?, security = ?, notes = ?, connection_type = ?,
+                name = ?
+            WHERE id = ?
+            """, (
+                company, cpu, hdd, ssd, ram,
+                mouse, monitor, keyboard,
+                format_storage(hdd, ssd), f"KB: {keyboard} • Mouse: {mouse}", notes, conn_type,
+                f"PC-{sys_no} ({company})",
+                dev_id
+            ))
+
+    # Remove any extra device that is not in the valid 37 audit list
+    placeholders = ",".join(["?"] * len(valid_ids))
+    cursor.execute(f"DELETE FROM devices WHERE id NOT IN ({placeholders})", valid_ids)
+    conn.commit()
+
+    # Seed Infrastructure Devices (ZTE Router, i-Ball Repeater, Netgear Switches, HP Printer, Dahua NVR)
+    cursor.execute("SELECT COUNT(*) FROM infrastructure_devices")
+    infra_count = cursor.fetchone()[0]
+    if infra_count == 0:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        infra_data = [
+            (
+                "router-zte",
+                "ZTE F670L Gateway Router",
+                "router",
+                "ZTE",
+                "ZXHN F670L Gigabit Optical",
+                "Core Server Rack (Gateway)",
+                "wired",
+                "192.168.1.1",
+                "5C-A4-F4-0B-CC-9A",
+                1,
+                now_iso,
+                "Dual-Band Wi-Fi 5 • Gigabit Optical WAN/LAN • Hardware SPI Firewall",
+                "Primary Campus Gateway Router connected to GTPL 80Mbps Optical Fiber Plan (Live Verified)."
+            ),
+            (
+                "router-iball",
+                "i-Ball Baton Range Extender",
+                "router",
+                "i-Ball",
+                "Baton High-Power Repeater",
+                "Classroom Corridor",
+                "wireless",
+                "192.168.1.199",
+                "00-1E-A6-C1-8E-EA",
+                1,
+                now_iso,
+                "Triple External High-Gain Antennas • 300Mbps 2.4GHz • Wi-Fi Booster",
+                "Wireless Repeater boosting campus Wi-Fi signal to distant classrooms (Live Verified)."
+            ),
+            (
+                "switch-lab1",
+                "Lab 1 Switch (24-Port 100Mbps)",
+                "switch",
+                "Netgear",
+                "ProSAFE JFS524",
+                "Lab 1 (Software Lab)",
+                "wired",
+                "Unmanaged (Layer 2)",
+                "—",
+                1,
+                now_iso,
+                "24 FastEthernet 10/100 RJ-45 Ports • Rackmount Metal Case",
+                "Unmanaged Layer-2 switch connected to ZTE Gateway via ISP Cable."
+            ),
+            (
+                "switch-lab2",
+                "Lab 2 Switch (24-Port 100Mbps)",
+                "switch",
+                "Netgear",
+                "ProSAFE FS724T",
+                "Lab 2 (Basic Lab)",
+                "wired",
+                "Unmanaged (Layer 2)",
+                "—",
+                1,
+                now_iso,
+                "24 FastEthernet Ports + 2 Gigabit Uplink Ports",
+                "Unmanaged Layer-2 switch uplinked from Lab 1 Switch."
+            ),
+            (
+                "switch-lab4",
+                "Lab 4 Switch (24-Port 100Mbps)",
+                "switch",
+                "Netgear",
+                "ProSAFE JFS524",
+                "Lab 4 (Hall Lab)",
+                "wired",
+                "Unmanaged (Layer 2)",
+                "—",
+                1,
+                now_iso,
+                "24 FastEthernet Ports • Auto-MDI/MDIX",
+                "Unmanaged Layer-2 switch connected via direct cable from ZTE Gateway Router."
+            ),
+            (
+                "printer-hp",
+                "HP LaserJet Pro MFP M126nw",
+                "printer",
+                "HP",
+                "LaserJet Pro MFP M126nw",
+                "Faculty & Admin Room",
+                "both",
+                "192.168.1.41",
+                "A0-8C-FD-15-E2-19",
+                1,
+                now_iso,
+                "Multi-Function Laser • Print / Scan / Copy • Ethernet RJ45 + 802.11b/g/n Wi-Fi",
+                "Network printer accessible via wired LAN and wireless campus Wi-Fi (Live Port 9100/631 Verified)."
+            ),
+            (
+                "nvr-dahua",
+                "Dahua 8-Channel 4K NVR System",
+                "nvr",
+                "Dahua",
+                "DHI-NVR4108HS-4KS2",
+                "Campus Security Desk",
+                "wired",
+                "192.168.1.2",
+                "B4-4C-3B-58-B3-9E",
+                1,
+                now_iso,
+                "8-Channel PoE IP CCTV • H.265+ 4K Resolution • 8TB Surveillance Storage",
+                "Dedicated 24x7 Campus Video Surveillance NVR System (Live Port 37777/554 Verified)."
+            )
+        ]
+        cursor.executemany("""
+        INSERT INTO infrastructure_devices (id, name, category, brand, model, location, connection_type, ip, mac, is_online, last_seen, specs, notes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, infra_data)
+        conn.commit()
+
+    # --- Live Network Synchronization & Migration ---
+    # Update real hardware IP & MAC parameters for Core Infrastructure
+    cursor.execute("""
+        UPDATE infrastructure_devices
+        SET ip = '192.168.1.1', mac = '5C-A4-F4-0B-CC-9A'
+        WHERE id = 'router-zte'
+    """)
+    cursor.execute("""
+        UPDATE infrastructure_devices
+        SET ip = '192.168.1.199', mac = '00-1E-A6-C1-8E-EA'
+        WHERE id = 'router-iball'
+    """)
+    cursor.execute("""
+        UPDATE infrastructure_devices
+        SET ip = '192.168.1.41', mac = 'A0-8C-FD-15-E2-19'
+        WHERE id = 'printer-hp'
+    """)
+    cursor.execute("""
+        UPDATE infrastructure_devices
+        SET ip = '192.168.1.2', mac = 'B4-4C-3B-58-B3-9E'
+        WHERE id = 'nvr-dahua'
+    """)
+    # Unmanaged Layer-2 Switches do not have IP addresses or user MACs
+    cursor.execute("UPDATE infrastructure_devices SET ip = 'Unmanaged (Layer 2)', mac = '—' WHERE category = 'switch'")
+    cursor.execute("UPDATE labs SET switch_ip = 'Unmanaged (Layer 2)', switch_mac = '—' WHERE is_offline = 0")
+
+    # Synchronize Labs subnets
+    cursor.execute("UPDATE labs SET subnet = '192.168.1.0/24' WHERE is_offline = 0")
+
+    # Synchronize Host PC (Lab 1 PC-01) with live machine IP and MAC
+    cursor.execute("""
+        UPDATE devices
+        SET ip = '192.168.1.28', mac = '00-EE-E9-F6-FB-BE', is_host_machine = 1
+        WHERE id = 'lab1-pc01'
+    """)
+
+    # Convert any lingering 10.123.122.x device IPs to 192.168.1.x
+    cursor.execute("UPDATE devices SET ip = replace(ip, '10.123.122.', '192.168.1.') WHERE ip LIKE '10.123.122.%'")
+    cursor.execute("UPDATE infrastructure_devices SET ip = replace(ip, '10.123.122.', '192.168.1.') WHERE ip LIKE '10.123.122.%'")
+    cursor.execute("UPDATE labs SET subnet = '192.168.1.0/24' WHERE subnet LIKE '10.123.122.%'")
+    conn.commit()
     conn.close()
 
 # Auto-initialize DB on import

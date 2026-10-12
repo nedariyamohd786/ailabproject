@@ -45,7 +45,7 @@ def test_get_topology():
     response = client.get("/api/topology")
     assert response.status_code == 200
     data = response.json()
-    assert data["gateway"]["ip"] == "10.123.122.175"
+    assert data["gateway"]["ip"] == "192.168.1.1"
     assert len(data["branches"]) == 4
 
 def test_set_online_all():
@@ -71,3 +71,10 @@ def test_manual_entry_offline():
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "success"
+
+    # Cleanup test device to maintain exactly 37 workstations
+    from backend.app.db import get_db_connection
+    conn = get_db_connection()
+    conn.execute("DELETE FROM devices WHERE id = 'lab-3-pc12'")
+    conn.commit()
+    conn.close()

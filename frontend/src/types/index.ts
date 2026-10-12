@@ -340,3 +340,76 @@ export interface TopologyResponse {
   gateway: TopologyGateway;
   branches: TopologyBranch[];
 }
+
+// ─── Phase 3: Network Audit & Inventory Types ───
+export interface AuditDevice {
+  id: string;
+  name: string;
+  category: 'pc' | 'router' | 'switch' | 'printer' | 'nvr';
+  category_label: string;
+  brand: string;
+  model: string;
+  lab_id: string;
+  location: string;
+  connection_type: 'wired' | 'wireless' | 'both' | 'airgap';
+  ip: string;
+  mac: string;
+  is_online: number;
+  status: 'online' | 'offline';
+  last_seen: string | null;
+  switch_port: number;
+  switch_name: string;
+  processor: string;
+  ram: string;
+  storage: string;
+  os: string;
+  security: string;
+  notes: string | null;
+  is_infrastructure: boolean;
+  company?: string;
+  hdd?: string;
+  ssd?: string;
+  mouse?: string;
+  monitor?: string;
+  keyboard?: string;
+  report_status?: string;
+  sys_no?: number;
+}
+
+export interface AuditSummary {
+  total_devices: number;
+  total_routers: number;
+  total_switches: number;
+  total_pcs: number;
+  total_wired: number;
+  total_wireless: number;
+  total_online: number;
+  total_offline: number;
+}
+
+export interface DiscoveredRouterHost {
+  ip: string;
+  mac: string;
+  type: string;
+  is_matched?: boolean;
+  matched_device_name?: string;
+}
+
+export interface AuditMeta {
+  audited_by: string;
+  month: string;
+  owner_signature: string;
+  institution: string;
+  report_title: string;
+}
+
+export interface AuditResponse {
+  status: string;
+  title: string;
+  audit_meta?: AuditMeta;
+  summary: AuditSummary;
+  discovered_router_hosts: DiscoveredRouterHost[];
+  devices: AuditDevice[];
+  timestamp: string;
+}
+

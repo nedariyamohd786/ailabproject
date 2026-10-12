@@ -104,8 +104,8 @@ export const LabTopologyView: React.FC<Props> = ({
               <div className="text-[10px] uppercase tracking-wider text-cyan-400 font-bold">
                 Level 01 // Core Network Gateway
               </div>
-              <div className="text-sm font-bold text-white">IANT Core Gateway Router</div>
-              <div className="text-slate-400">IP: 10.123.122.175 • Cisco L3 Gateway</div>
+              <div className="text-sm font-bold text-white">ZTE F670L Gateway Router</div>
+              <div className="text-slate-400">IP: 192.168.1.1 • Gigabit Optical Gateway</div>
             </div>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
               UP
