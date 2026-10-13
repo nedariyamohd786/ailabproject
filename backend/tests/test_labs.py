@@ -11,7 +11,7 @@ def test_get_labs_summary():
     assert data["status"] == "success"
     assert data["architect_title"] == "IANT Network Architect"
     assert data["total_labs"] == 4
-    assert data["total_workstations"] == 37
+    assert data["total_workstations"] == 35
     assert len(data["labs"]) == 4
 
     # Verify Lab 1 has 11 PCs
@@ -37,7 +37,7 @@ def test_get_devices_filter():
     response = client.get("/api/devices?lab_id=lab-2")
     assert response.status_code == 200
     data = response.json()
-    assert data["total"] == 9
+    assert data["total"] == 8
     for d in data["devices"]:
         assert d["lab_id"] == "lab-2"
 
@@ -53,6 +53,9 @@ def test_set_online_all():
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "success"
+    # Re-sync database to restore truthful offline/online status
+    from backend.app.db import init_db
+    init_db()
 
 def test_manual_entry_offline():
     response = client.post("/api/devices/manual", json={
@@ -72,7 +75,7 @@ def test_manual_entry_offline():
     data = response.json()
     assert data["status"] == "success"
 
-    # Cleanup test device to maintain exactly 37 workstations
+    # Cleanup test device to maintain exactly 35 workstations
     from backend.app.db import get_db_connection
     conn = get_db_connection()
     conn.execute("DELETE FROM devices WHERE id = 'lab-3-pc12'")

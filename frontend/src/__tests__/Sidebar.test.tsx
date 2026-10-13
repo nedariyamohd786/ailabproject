@@ -3,38 +3,53 @@ import { describe, it, expect, vi } from 'vitest';
 import { Sidebar } from '../components/Sidebar';
 
 describe('Sidebar Component', () => {
-  it('renders IANT infrastructure and host navigation tabs', () => {
-    const setCurrentTab = vi.fn();
-    const setIsOpen = vi.fn();
+  it('renders IANT infrastructure navigation tabs', () => {
+    const onSelectTab = vi.fn();
+    const onToggleCollapse = vi.fn();
     render(
       <Sidebar
-        currentTab="labs"
-        setCurrentTab={setCurrentTab}
-        isOpen={true}
-        setIsOpen={setIsOpen}
+        activeTab="lab-topology"
+        onSelectTab={onSelectTab}
+        isCollapsed={false}
+        onToggleCollapse={onToggleCollapse}
       />
     );
 
-    expect(screen.getByText('4 Labs Dashboard')).toBeInTheDocument();
-    expect(screen.getByText('Network Topology')).toBeInTheDocument();
-    expect(screen.getByText('Host Overview')).toBeInTheDocument();
-    expect(screen.getByText('System & CPU/RAM')).toBeInTheDocument();
-    expect(screen.getByText('Running Processes')).toBeInTheDocument();
+    expect(screen.getByText('IANT Lab Topology')).toBeInTheDocument();
+    expect(screen.getByText('Network Info')).toBeInTheDocument();
+    expect(screen.getByText('Network Audit')).toBeInTheDocument();
   });
 
-  it('triggers setCurrentTab when a tab is clicked', () => {
-    const setCurrentTab = vi.fn();
-    const setIsOpen = vi.fn();
+  it('triggers onSelectTab when a tab is clicked', () => {
+    const onSelectTab = vi.fn();
+    const onToggleCollapse = vi.fn();
     render(
       <Sidebar
-        currentTab="labs"
-        setCurrentTab={setCurrentTab}
-        isOpen={true}
-        setIsOpen={setIsOpen}
+        activeTab="lab-topology"
+        onSelectTab={onSelectTab}
+        isCollapsed={false}
+        onToggleCollapse={onToggleCollapse}
       />
     );
 
-    fireEvent.click(screen.getByText('Network Topology'));
-    expect(setCurrentTab).toHaveBeenCalledWith('topology');
+    fireEvent.click(screen.getByText('Network Info'));
+    expect(onSelectTab).toHaveBeenCalledWith('network-info');
+  });
+
+  it('triggers onToggleCollapse when collapse button is clicked', () => {
+    const onSelectTab = vi.fn();
+    const onToggleCollapse = vi.fn();
+    render(
+      <Sidebar
+        activeTab="lab-topology"
+        onSelectTab={onSelectTab}
+        isCollapsed={false}
+        onToggleCollapse={onToggleCollapse}
+      />
+    );
+
+    fireEvent.click(screen.getByTitle('Collapse sidebar'));
+    expect(onToggleCollapse).toHaveBeenCalledTimes(1);
   });
 });
+

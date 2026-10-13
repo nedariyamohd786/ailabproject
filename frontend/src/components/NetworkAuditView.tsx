@@ -327,7 +327,7 @@ export const NetworkAuditView: React.FC = () => {
             <Tv className="w-3.5 h-3.5 text-cyan-400" />
           </div>
           <div className="text-xl font-black text-cyan-300 mt-1">
-            {summary ? summary.total_pcs : 37}
+            {summary ? summary.total_pcs : 35}
           </div>
           <div className="text-[9px] text-slate-400 mt-0.5">4 Labs Total</div>
         </button>

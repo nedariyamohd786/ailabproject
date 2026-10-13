@@ -20,6 +20,42 @@ def format_storage(hdd: str, ssd: str) -> str:
         return f"HDD: {hdd} (SSD: None)"
     return "None"
 
+LAB1_MANUAL_NETWORK = {
+    1:  {"ip": "192.168.1.60", "mac": "44-37-E6-AA-BA-B0", "is_online": 1},
+    2:  {"ip": "192.168.1.61", "mac": "Offline / Unreachable", "is_online": 0},
+    3:  {"ip": "192.168.1.62", "mac": "Offline / Unreachable", "is_online": 0},
+    4:  {"ip": "192.168.1.63", "mac": "00-F7-01-2F-44-A8", "is_online": 1},
+    5:  {"ip": "192.168.1.64", "mac": "Offline / Unreachable", "is_online": 0},
+    6:  {"ip": "192.168.1.65", "mac": "08-2E-5F-25-73-44", "is_online": 1},
+    7:  {"ip": "192.168.1.66", "mac": "A0-48-1C-9D-9B-DB", "is_online": 1},
+    8:  {"ip": "192.168.1.67", "mac": "00-F7-9C-5A-8F-FE", "is_online": 1},
+    9:  {"ip": "192.168.1.68", "mac": "64-51-06-5D-DF-FD", "is_online": 1},
+    10: {"ip": "192.168.1.69", "mac": "44-37-E6-AB-47-70", "is_online": 1},
+    11: {"ip": "192.168.1.70", "mac": "44-37-E6-AB-47-6F", "is_online": 1},
+}
+
+LAB2_MANUAL_NETWORK = {
+    1: {"ip": "192.168.1.71", "mac": "00-F7-9C-5A-90-03", "is_online": 1},
+    2: {"ip": "192.168.1.72", "mac": "Offline / Unreachable", "is_online": 0},
+    3: {"ip": "192.168.1.73", "mac": "00-F7-9C-5A-90-04", "is_online": 1},
+    4: {"ip": "192.168.1.74", "mac": "Offline / Unreachable", "is_online": 0},
+    5: {"ip": "192.168.1.75", "mac": "40-8D-5C-D6-CF-F0", "is_online": 1},
+    6: {"ip": "192.168.1.76", "mac": "Offline / Unreachable", "is_online": 0},
+    7: {"ip": "192.168.1.77", "mac": "Offline / Unreachable", "is_online": 0},
+    8: {"ip": "192.168.1.78", "mac": "Offline / Unreachable", "is_online": 0},
+}
+
+LAB4_MANUAL_NETWORK = {
+    1: {"ip": "192.168.1.81", "mac": "Offline / Unreachable", "is_online": 0},
+    2: {"ip": "192.168.1.82", "mac": "Offline / Unreachable", "is_online": 0},
+    3: {"ip": "192.168.1.83", "mac": "Offline / Unreachable", "is_online": 0},
+    4: {"ip": "192.168.1.84", "mac": "00-EE-E9-F6-FB-BE", "is_online": 1, "is_host": 1},
+    5: {"ip": "192.168.1.85", "mac": "Offline / Unreachable", "is_online": 0},
+    6: {"ip": "192.168.1.86", "mac": "Offline / Unreachable", "is_online": 0},
+    7: {"ip": "192.168.1.87", "mac": "Offline / Unreachable", "is_online": 0},
+    8: {"ip": "192.168.1.88", "mac": "Offline / Unreachable", "is_online": 0},
+}
+
 def init_db(force_reseed: bool = False):
     """Initializes tables and seeds the 4 Labs and 37 PCs from the IANT Palanpur Audit Report."""
     conn = get_db_connection()
@@ -113,7 +149,7 @@ def init_db(force_reseed: bool = False):
             ),
             (
                 "lab-2",
-                "Lab 2 (Basic Lab): 9 Systems",
+                "Lab 2 (Basic Lab): 8 Systems",
                 "Basic computing lab connected via uplink cable from Lab 1 Switch.",
                 0,
                 "Lab 2 Switch (24-Port)",
@@ -139,8 +175,8 @@ def init_db(force_reseed: bool = False):
             ),
             (
                 "lab-4",
-                "Lab 4 Hall: 9 Systems",
-                "Hall lab with 9 PCs and switch connected via direct cable from Router.",
+                "Lab 4 Hall: 8 Systems",
+                "Hall lab with 8 PCs and switch connected via direct cable from Router.",
                 0,
                 "Lab 4 Switch (24-Port)",
                 "Netgear ProSAFE JFS524 / 24-Port 100Mbps",
@@ -168,19 +204,19 @@ def init_db(force_reseed: bool = False):
         # --- LAB 1 (Software) (11 Systems) ---
         lab1_audit = [
             (1,  "Lenovo",     "Intel i5", "None",  "128GB", "4GB",   "Lapcare", "BenQ",      "Logitech"),
-            (2,  "Lenovo",     "Intel i5", "None",  "128GB", "6GB",   "Lapcare", "SecureEye", "Lapcare"),
+            (2,  "Lenovo",     "Intel i5", "None",  "128GB", "6GB",   "Prodot",  "SecureEye", "Lapcare"),
             (3,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Lapcare", "HCL",       "Lapcare"),
-            (4,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "EVM",       "Lapcare"),
+            (4,  "Consistent", "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "EVM",       "Lapcare"),
             (5,  "HP",         "Intel i3", "500GB", "128GB", "12 GB", "Lapcare", "ViewSonic", "Ant Esports"),
             (6,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "ViewSonic", "Lapcare"),
             (7,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "Acer",      "Prodot"),
             (8,  "Consistent", "Intel i3", "None",  "128GB", "8GB",   "Prodot",  "EVM",       "Lenovo"),
             (9,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Lapcare", "ViewSonic", "Logitech"),
-            (10, "Lenovo",     "Intel i5", "None",  "128GB", "8GB",   "Prodot",  "ViewSonic", "Lapcare"),
-            (11, "Lenovo",     "Intel i5", "500GB", "128GB", "8GB",   "Lapcare", "ViewSonic", "Lapcare"),
+            (10, "Lenovo",     "Intel i5", "None",  "128GB", "8GB",   "Lapcare", "ViewSonic", "Lapcare"),
+            (11, "Lenovo",     "Intel i5", "500GB", "128GB", "8GB",   "Prodot",  "ViewSonic", "Lapcare"),
         ]
 
-        # --- LAB 2 (Basic Lab) (9 Systems) ---
+        # --- LAB 2 (Basic Lab) (8 Systems) ---
         lab2_audit = [
             (1, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
             (2, "HP",         "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "AOC",       "Logitech"),
@@ -190,7 +226,6 @@ def init_db(force_reseed: bool = False):
             (6, "HP",         "Core 2 Duo", "None",  "128GB", "4GB", "Prodot",  "Necola",    "PCS"),
             (7, "HP",         "Intel i3",   "500GB", "None",  "6GB", "Prodot",  "EVM",       "Techcom"),
             (8, "HP",         "Intel i3",   "500GB", "None",  "8GB", "Lapcare", "ViewSonic", "Lapcare"),
-            (9, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "SecureEye", "Prodot"),
         ]
 
         # --- LAB 3 Hall (8 Systems - OFFLINE, NO SWITCH, NO INTERNET WILL BE IN FUTURE) ---
@@ -205,7 +240,7 @@ def init_db(force_reseed: bool = False):
             (8, "Intex",      "Intel i3",   "None",  "128GB", "8GB", "NONE",     "ViewSonic", "Logitech"),
         ]
 
-        # --- LAB 4 Hall (9 Systems - Direct Router Cable to Switch) ---
+        # --- LAB 4 Hall (8 Systems - Direct Router Cable to Switch) ---
         lab4_audit = [
             (1, "HP",         "Intel i3", "None",  "128GB", "2GB", "Prodot",  "Wipro",     "Lapcare"),
             (2, "HP",         "Intel i3", "500GB", "None",  "4GB", "Lapcare", "BenQ",      "Lapcare"),
@@ -215,7 +250,6 @@ def init_db(force_reseed: bool = False):
             (6, "HP",         "Intel i3", "500GB", "None",  "4GB", "Prodot",  "Acer",      "Prodot"),
             (7, "Consistent", "Intel i3", "None",  "128GB", "4GB", "NONE",    "ViewSonic", "Lapcare"),
             (8, "Consistent", "Intel i3", "None",  "128GB", "4GB", "Prodot",  "Intex",     "Logitech"),
-            (9, "Consistent", "Intel i3", "None",  "128GB", "4GB", "Prodot",  "SecureEye", "Lapcare"),
         ]
 
         all_audit_labs = [
@@ -228,19 +262,30 @@ def init_db(force_reseed: bool = False):
         for lab_id, prefix, audit_data, default_online in all_audit_labs:
             for sys_no, company, cpu, hdd, ssd, ram, mouse, monitor, keyboard in audit_data:
                 pc_num = f"{sys_no:02d}"
-                is_host = 1 if (lab_id == "lab-1" and sys_no == 1) else 0
+                is_host = 0
+                online_state = default_online
                 if lab_id == "lab-1":
-                    ip = "192.168.1.28" if sys_no == 1 else f"192.168.1.{10 + sys_no}"
-                    mac = "00-EE-E9-F6-FB-BE" if sys_no == 1 else f"14-CB-19-89-41-{20 + sys_no:02x}".upper()
+                    net = LAB1_MANUAL_NETWORK.get(sys_no, {"ip": f"192.168.1.{59 + sys_no}", "mac": "Offline / Unreachable", "is_online": 0})
+                    ip = net["ip"]
+                    mac = net["mac"]
+                    online_state = net["is_online"]
+                    is_host = net.get("is_host", 0)
                 elif lab_id == "lab-2":
-                    ip = f"192.168.1.{30 + sys_no}"
-                    mac = f"2C-FD-A1-44-10-{10 + sys_no:02x}".upper()
+                    net = LAB2_MANUAL_NETWORK.get(sys_no, {"ip": f"192.168.1.{70 + sys_no}", "mac": "Offline / Unreachable", "is_online": 0})
+                    ip = net["ip"]
+                    mac = net["mac"]
+                    online_state = net["is_online"]
+                    is_host = net.get("is_host", 0)
                 elif lab_id == "lab-3":
                     ip = "Offline (No Internet)"
                     mac = f"70-85-C2-91-33-{10 + sys_no:02x}".upper()
+                    online_state = 0
                 else:
-                    ip = f"192.168.1.{60 + sys_no}"
-                    mac = f"54-E1-AD-22-80-{10 + sys_no:02x}".upper()
+                    net = LAB4_MANUAL_NETWORK.get(sys_no, {"ip": f"192.168.1.{80 + sys_no}", "mac": "Offline / Unreachable", "is_online": 0})
+                    ip = net["ip"]
+                    mac = net["mac"]
+                    online_state = net["is_online"]
+                    is_host = net.get("is_host", 0)
 
                 notes = f"Company: {company} | Monitor: {monitor} | Keyboard: {keyboard} | Mouse: {mouse} | HDD: {hdd} | SSD: {ssd}"
                 conn_type = "airgap" if lab_id == "lab-3" else "wired"
@@ -256,7 +301,7 @@ def init_db(force_reseed: bool = False):
                     format_storage(hdd, ssd),
                     "Windows 10",
                     f"KB: {keyboard} • Mouse: {mouse}",
-                    default_online,
+                    online_state,
                     is_host,
                     now_iso,
                     notes,
@@ -324,7 +369,6 @@ def init_db(force_reseed: bool = False):
         (6, "HP",         "Core 2 Duo", "None",  "128GB", "4GB", "Prodot",  "Necola",    "PCS"),
         (7, "HP",         "Intel i3",   "500GB", "None",  "6GB", "Prodot",  "EVM",       "Techcom"),
         (8, "HP",         "Intel i3",   "500GB", "None",  "8GB", "Lapcare", "ViewSonic", "Lapcare"),
-        (9, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "SecureEye", "Prodot"),
     ]
     lab3_audit = [
         (1, "Lenovo",     "Core 2 Duo", "500GB", "None",  "4GB", "Prodot",   "Philips",   "Techcom"),
@@ -345,7 +389,6 @@ def init_db(force_reseed: bool = False):
         (6, "HP",         "Intel i3", "500GB", "None",  "4GB", "Prodot",  "Acer",      "Prodot"),
         (7, "Consistent", "Intel i3", "None",  "128GB", "4GB", "NONE",    "ViewSonic", "Lapcare"),
         (8, "Consistent", "Intel i3", "None",  "128GB", "4GB", "Prodot",  "Intex",     "Logitech"),
-        (9, "Consistent", "Intel i3", "None",  "128GB", "4GB", "Prodot",  "SecureEye", "Lapcare"),
     ]
 
     all_audit_labs = [
@@ -355,7 +398,7 @@ def init_db(force_reseed: bool = False):
         ("lab-4", "lab4-pc", lab4_audit, 1),
     ]
 
-    # Synchronize all 37 workstations with the official October 2026 Audit Report
+    # Synchronize workstations with the official Audit Report (35 Systems)
     valid_ids = []
     now_iso = datetime.now(timezone.utc).isoformat()
     for lab_id, prefix, audit_data, default_online in all_audit_labs:
@@ -364,7 +407,7 @@ def init_db(force_reseed: bool = False):
             valid_ids.append(dev_id)
             notes = f"Company: {company} | Monitor: {monitor} | Keyboard: {keyboard} | Mouse: {mouse} | HDD: {hdd} | SSD: {ssd}"
             conn_type = "airgap" if lab_id == "lab-3" else "wired"
-            is_host = 1 if (lab_id == "lab-1" and sys_no == 1) else 0
+            is_host = 0
 
             cursor.execute("""
             UPDATE devices
@@ -381,9 +424,40 @@ def init_db(force_reseed: bool = False):
                 dev_id
             ))
 
-    # Remove any extra device that is not in the valid 37 audit list
+    # Remove any extra device that is not in the valid audit list
     placeholders = ",".join(["?"] * len(valid_ids))
     cursor.execute(f"DELETE FROM devices WHERE id NOT IN ({placeholders})", valid_ids)
+
+    # Sync Lab metadata
+    cursor.execute("UPDATE labs SET name = 'Lab 2 (Basic Lab): 8 Systems' WHERE id = 'lab-2'")
+    cursor.execute("UPDATE labs SET name = 'Lab 4 Hall: 8 Systems' WHERE id = 'lab-4'")
+
+    # Synchronize Lab 1 manual assigned IPs, MACs, and online reachability
+    for sys_no, net_info in LAB1_MANUAL_NETWORK.items():
+        dev_id = f"lab1-pc{sys_no:02d}"
+        cursor.execute("""
+            UPDATE devices
+            SET ip = ?, mac = ?, is_online = ?, is_host_machine = ?
+            WHERE id = ?
+        """, (net_info["ip"], net_info["mac"], net_info["is_online"], net_info.get("is_host", 0), dev_id))
+
+    # Synchronize Lab 2 manual assigned IPs, MACs, and online reachability
+    for sys_no, net_info in LAB2_MANUAL_NETWORK.items():
+        dev_id = f"lab2-pc{sys_no:02d}"
+        cursor.execute("""
+            UPDATE devices
+            SET ip = ?, mac = ?, is_online = ?, is_host_machine = ?
+            WHERE id = ?
+        """, (net_info["ip"], net_info["mac"], net_info["is_online"], net_info.get("is_host", 0), dev_id))
+
+    # Synchronize Lab 4 manual assigned IPs, MACs, and online reachability
+    for sys_no, net_info in LAB4_MANUAL_NETWORK.items():
+        dev_id = f"lab4-pc{sys_no:02d}"
+        cursor.execute("""
+            UPDATE devices
+            SET ip = ?, mac = ?, is_online = ?, is_host_machine = ?
+            WHERE id = ?
+        """, (net_info["ip"], net_info["mac"], net_info["is_online"], net_info.get("is_host", 0), dev_id))
     conn.commit()
 
     # Seed Infrastructure Devices (ZTE Router, i-Ball Repeater, Netgear Switches, HP Printer, Dahua NVR)
@@ -532,13 +606,6 @@ def init_db(force_reseed: bool = False):
 
     # Synchronize Labs subnets
     cursor.execute("UPDATE labs SET subnet = '192.168.1.0/24' WHERE is_offline = 0")
-
-    # Synchronize Host PC (Lab 1 PC-01) with live machine IP and MAC
-    cursor.execute("""
-        UPDATE devices
-        SET ip = '192.168.1.28', mac = '00-EE-E9-F6-FB-BE', is_host_machine = 1
-        WHERE id = 'lab1-pc01'
-    """)
 
     # Convert any lingering 10.123.122.x device IPs to 192.168.1.x
     cursor.execute("UPDATE devices SET ip = replace(ip, '10.123.122.', '192.168.1.') WHERE ip LIKE '10.123.122.%'")

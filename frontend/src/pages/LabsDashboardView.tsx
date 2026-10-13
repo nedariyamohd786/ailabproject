@@ -142,7 +142,7 @@ export const LabsDashboardView: React.FC<Props> = ({
 
             <p className="text-sm text-slate-300 max-w-2xl font-sans leading-relaxed">
               Real-time hardware telemetry and topology inspector for 4 academic computer laboratories
-              and 37 connected workstations. Supports live ARP subnet discovery and air-gapped offline inventory.
+              and {totalWorkstations} connected workstations. Supports live ARP subnet discovery and air-gapped offline inventory.
             </p>
           </div>
 
@@ -389,7 +389,7 @@ export const LabsDashboardView: React.FC<Props> = ({
           <div>
             <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
               <Laptop className="w-5 h-5 text-cyan-400" />
-              Comprehensive 37-Workstation Hardware Directory
+              Comprehensive Workstation Hardware Directory
             </h3>
             <p className="text-xs text-slate-400 font-mono mt-0.5">
               Live and preserved hardware telemetry (Processor, RAM, Storage, MAC, OS, Switch Port).
@@ -418,9 +418,9 @@ export const LabsDashboardView: React.FC<Props> = ({
           {[
             { id: 'all', label: `All Labs (${totalWorkstations})` },
             { id: 'lab-1', label: 'Lab 1 (11 PCs)' },
-            { id: 'lab-2', label: 'Lab 2 (9 PCs)' },
+            { id: 'lab-2', label: 'Lab 2 (8 PCs)' },
             { id: 'lab-3', label: 'Lab 3 Offline (8 PCs)' },
-            { id: 'lab-4', label: 'Lab 4 (9 PCs)' },
+            { id: 'lab-4', label: 'Lab 4 (8 PCs)' },
           ].map((item) => (
             <button
               key={item.id}

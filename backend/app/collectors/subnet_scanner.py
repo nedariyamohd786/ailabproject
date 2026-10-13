@@ -108,34 +108,34 @@ def scan_lab_network() -> Dict[str, Any]:
 
         # Lab 3 is completely air-gapped / offline
         if lab_id == "lab-3":
-            return dev["id"], 0, False, "devices"
+            return dev["id"], 0, False, "devices", ip
 
         # Host machine running the server is always online
         if is_host or ip == local_ip:
-            return dev["id"], 1, True, "devices"
+            return dev["id"], 1, True, "devices", ip
 
         # Direct ARP match by IP or MAC
         if ip in arp_ip_set or mac in arp_mac_to_ip:
-            return dev["id"], 1, True, "devices"
+            return dev["id"], 1, True, "devices", ip
 
         # Quick ICMP Ping
-        is_up = ping_host(ip, timeout_ms=120)
-        return dev["id"], (1 if is_up else 0), is_up, "devices"
+        is_up = ping_host(ip, timeout_ms=250)
+        return dev["id"], (1 if is_up else 0), is_up, "devices", ip
 
     # Check Infrastructure status
     def check_infra(inf):
         # Layer-2 switches operate transparently without IP addresses
         if inf.get("category") == "switch":
-            return inf["id"], 1, True, "infrastructure_devices"
+            return inf["id"], 1, True, "infrastructure_devices", inf.get("ip", "")
 
         ip = inf["ip"]
         mac = norm_mac(inf["mac"])
 
         if ip in arp_ip_set or mac in arp_mac_to_ip:
-            return inf["id"], 1, True, "infrastructure_devices"
+            return inf["id"], 1, True, "infrastructure_devices", ip
 
-        is_up = ping_host(ip, timeout_ms=120)
-        return inf["id"], (1 if is_up else 0), is_up, "infrastructure_devices"
+        is_up = ping_host(ip, timeout_ms=250)
+        return inf["id"], (1 if is_up else 0), is_up, "infrastructure_devices", ip
 
     all_targets = [("pc", d) for d in devices] + [("infra", inf) for inf in infra_devices]
 
@@ -147,20 +147,32 @@ def scan_lab_network() -> Dict[str, Any]:
             else:
                 futures.append(executor.submit(check_infra, target))
 
-        for future in as_completed(futures):
-            dev_id, status_code, is_up, table_name = future.result()
-            if status_code == 1:
-                online_count += 1
+        results = [f.result() for f in as_completed(futures)]
+
+    # Re-fetch ARP table after pinging to capture all newly resolved MAC addresses
+    fresh_arp = get_arp_cache()
+    arp_cache.update(fresh_arp)
+
+    for dev_id, status_code, is_up, table_name, dev_ip in results:
+        if status_code == 1:
+            online_count += 1
+            found_mac = arp_cache.get(dev_ip)
+            if found_mac and table_name == "devices":
+                cursor.execute(
+                    f"UPDATE {table_name} SET is_online = 1, mac = ?, last_seen = ? WHERE id = ?",
+                    (found_mac, now_iso, dev_id)
+                )
+            else:
                 cursor.execute(
                     f"UPDATE {table_name} SET is_online = 1, last_seen = ? WHERE id = ?",
                     (now_iso, dev_id)
                 )
-            else:
-                offline_count += 1
-                cursor.execute(
-                    f"UPDATE {table_name} SET is_online = 0 WHERE id = ?",
-                    (dev_id,)
-                )
+        else:
+            offline_count += 1
+            cursor.execute(
+                f"UPDATE {table_name} SET is_online = 0 WHERE id = ?",
+                (dev_id,)
+            )
 
     conn.commit()
 
