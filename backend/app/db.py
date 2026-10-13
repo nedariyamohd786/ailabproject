@@ -349,16 +349,16 @@ def init_db(force_reseed: bool = False):
     # Audit Data Definitions for Migration & Sync
     lab1_audit = [
         (1,  "Lenovo",     "Intel i5", "None",  "128GB", "4GB",   "Lapcare", "BenQ",      "Logitech"),
-        (2,  "Lenovo",     "Intel i5", "None",  "128GB", "6GB",   "Lapcare", "SecureEye", "Lapcare"),
+        (2,  "Lenovo",     "Intel i5", "None",  "128GB", "6GB",   "Prodot",  "SecureEye", "Lapcare"),
         (3,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Lapcare", "HCL",       "Lapcare"),
-        (4,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "EVM",       "Lapcare"),
+        (4,  "Consistent", "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "EVM",       "Lapcare"),
         (5,  "HP",         "Intel i3", "500GB", "128GB", "12 GB", "Lapcare", "ViewSonic", "Ant Esports"),
         (6,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "ViewSonic", "Lapcare"),
         (7,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Prodot",  "Acer",      "Prodot"),
         (8,  "Consistent", "Intel i3", "None",  "128GB", "8GB",   "Prodot",  "EVM",       "Lenovo"),
         (9,  "HP",         "Intel i3", "None",  "128GB", "4GB",   "Lapcare", "ViewSonic", "Logitech"),
-        (10, "Lenovo",     "Intel i5", "None",  "128GB", "8GB",   "Prodot",  "ViewSonic", "Lapcare"),
-        (11, "Lenovo",     "Intel i5", "500GB", "128GB", "8GB",   "Lapcare", "ViewSonic", "Lapcare"),
+        (10, "Lenovo",     "Intel i5", "None",  "128GB", "8GB",   "Lapcare", "ViewSonic", "Lapcare"),
+        (11, "Lenovo",     "Intel i5", "500GB", "128GB", "8GB",   "Prodot",  "ViewSonic", "Lapcare"),
     ]
     lab2_audit = [
         (1, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
