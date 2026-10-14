@@ -139,8 +139,8 @@ function getUplinkInfo(lab: LabItem): { label: string; sublabel: string; badge: 
   if (lab.id === 'lab-2') {
     return {
       label: 'From Lab 1 Switch',
-      sublabel: 'Cascaded Uplink ← Lab 1 Switch',
-      badge: 'Switch Uplink',
+      sublabel: 'Uplink Cable for Internet → Port 1',
+      badge: 'Switch Uplink (Port 1)',
       targetLabId: 'lab-1',
     };
   }
@@ -306,6 +306,8 @@ function SwitchNode({
   onSelectLab: (labId: string) => void;
 }) {
   const uplink = getUplinkInfo(lab);
+  const totalPorts = lab.switch_ports || 24;
+  const isTpLink = totalPorts === 8 || totalPorts === 12;
 
   return (
     <div className="flex items-center select-none">
@@ -383,8 +385,12 @@ function SwitchNode({
           >
             {/* Top label bar */}
             <div className="w-full text-center">
-              <div className="text-[7px] font-extrabold text-cyan-400 tracking-widest uppercase">NETGEAR</div>
-              <div className="text-[6px] text-slate-400 tracking-wider">ProSAFE 24-Port</div>
+              <div className="text-[7px] font-extrabold text-cyan-400 tracking-widest uppercase">
+                {isTpLink ? 'TP-LINK' : 'NETGEAR'}
+              </div>
+              <div className="text-[6px] text-slate-400 tracking-wider">
+                {totalPorts === 8 ? 'TL-SF1008D (8-P)' : totalPorts === 12 ? 'TL-SF1016D (12-P)' : 'ProSAFE 24-Port'}
+              </div>
             </div>
 
             {/* Status LED row */}
@@ -394,32 +400,100 @@ function SwitchNode({
               <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_6px_#22d3ee]" style={{ animationDelay: '0.6s' }} />
             </div>
 
-            {/* Port grid – 4 rows x 6 cols = 24 ports */}
-            <div className="space-y-1">
-              {[0, 1, 2, 3].map((row) => (
-                <div key={row} className="flex gap-1">
-                  {[0, 1, 2, 3, 4, 5].map((col) => {
-                    const portIdx = row * 6 + col;
-                    const isActive = portIdx < lab.pc_count;
-                    const device = lab.devices[portIdx];
-                    const isOnline = device?.is_online === 1;
-                    return (
-                      <div
-                        key={col}
-                        title={`Port ${portIdx + 1}`}
-                        className={`w-3.5 h-3 rounded-sm border transition-colors ${
-                          isActive && isOnline
-                            ? 'bg-emerald-500/50 border-emerald-400 shadow-[0_0_4px_#4ade80]'
-                            : isActive
-                            ? 'bg-red-500/30 border-red-500/60'
-                            : 'bg-slate-900/80 border-slate-700'
-                        }`}
-                      />
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
+            {/* Port grid */}
+            {totalPorts === 8 ? (
+              /* 8 Ports: 2 rows of 4 ports. Port 1 is Uplink from Lab 1 Switch */
+              <div className="space-y-1.5">
+                {[0, 1].map((row) => (
+                  <div key={row} className="flex gap-1.5">
+                    {[0, 1, 2, 3].map((col) => {
+                      const portNum = row * 4 + col + 1; // 1 to 8
+                      if (portNum === 1) {
+                        return (
+                          <div
+                            key={col}
+                            title="Port 1: Uplink from Lab 1 Switch (Internet)"
+                            className="w-4 h-3.5 rounded-sm border bg-amber-500/40 border-amber-400 shadow-[0_0_5px_#fbbf24] flex items-center justify-center"
+                          >
+                            <span className="w-1 h-1 rounded-full bg-amber-300 animate-pulse" />
+                          </div>
+                        );
+                      }
+                      const dev = lab.devices.find((d) => d.switch_port === portNum);
+                      const isConnected = !!dev;
+                      const isOnline = dev?.is_online === 1;
+                      return (
+                        <div
+                          key={col}
+                          title={dev ? `Port ${portNum}: ${dev.name}` : `Port ${portNum}: Empty`}
+                          className={`w-4 h-3.5 rounded-sm border transition-colors ${
+                            isConnected && isOnline
+                              ? 'bg-emerald-500/50 border-emerald-400 shadow-[0_0_4px_#4ade80]'
+                              : isConnected
+                              ? 'bg-red-500/30 border-red-500/60'
+                              : 'bg-slate-900/80 border-slate-700'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            ) : totalPorts === 12 ? (
+              /* 12 Ports: 2 rows of 6 ports. Ports 1 to 8 connected to PC 1-8 */
+              <div className="space-y-1">
+                {[0, 1].map((row) => (
+                  <div key={row} className="flex gap-1">
+                    {[0, 1, 2, 3, 4, 5].map((col) => {
+                      const portNum = row * 6 + col + 1; // 1 to 12
+                      const dev = lab.devices.find((d) => d.switch_port === portNum);
+                      const isConnected = !!dev;
+                      const isOnline = dev?.is_online === 1;
+                      return (
+                        <div
+                          key={col}
+                          title={dev ? `Port ${portNum}: ${dev.name}` : `Port ${portNum}: Empty`}
+                          className={`w-3.5 h-3 rounded-sm border transition-colors ${
+                            isConnected && isOnline
+                              ? 'bg-emerald-500/50 border-emerald-400 shadow-[0_0_4px_#4ade80]'
+                              : isConnected
+                              ? 'bg-red-500/30 border-red-500/60'
+                              : 'bg-slate-900/80 border-slate-700'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              /* 24 Ports: 4 rows of 6 ports */
+              <div className="space-y-1">
+                {[0, 1, 2, 3].map((row) => (
+                  <div key={row} className="flex gap-1">
+                    {[0, 1, 2, 3, 4, 5].map((col) => {
+                      const portIdx = row * 6 + col;
+                      const isActive = portIdx < lab.pc_count;
+                      const device = lab.devices[portIdx];
+                      const isOnline = device?.is_online === 1;
+                      return (
+                        <div
+                          key={col}
+                          title={`Port ${portIdx + 1}`}
+                          className={`w-3.5 h-3 rounded-sm border transition-colors ${
+                            isActive && isOnline
+                              ? 'bg-emerald-500/50 border-emerald-400 shadow-[0_0_4px_#4ade80]'
+                              : isActive
+                              ? 'bg-red-500/30 border-red-500/60'
+                              : 'bg-slate-900/80 border-slate-700'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Bottom model text */}
             <div className="text-center">

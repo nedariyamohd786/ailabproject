@@ -86,30 +86,51 @@ export const SwitchModal: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Visual 24-Port Front Panel Faceplate */}
+        {/* Visual Front Panel Faceplate */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-mono">
             <span className="text-slate-400 font-semibold uppercase tracking-wider">
-              24-Port Front Panel Faceplate (Click active port to inspect PC)
+              {totalPorts}-Port Front Panel Faceplate (Click active port to inspect PC)
             </span>
             <span className="text-emerald-400 text-[11px] flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               Green = Connected Link
+              {lab.id === 'lab-2' && (
+                <span className="text-amber-400 flex items-center gap-1 ml-2">
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                  Amber = Uplink (Port 1)
+                </span>
+              )}
             </span>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
             <div className="text-[10px] text-slate-400 font-mono tracking-wider flex justify-between">
-              <span>NETGEAR ProSAFE Fast Ethernet Switch JFS524</span>
+              <span>{lab.switch_model || `${totalPorts}-Port Fast Ethernet Switch`}</span>
               <span>10/100 Mbps RJ-45</span>
             </div>
 
-            {/* Top row: Odd ports 1, 3, 5... 23 */}
-            <div className="grid grid-cols-12 gap-1.5 text-center font-mono">
-              {Array.from({ length: 12 }, (_, idx) => {
+            {/* Top row */}
+            <div className={`grid gap-1.5 text-center font-mono ${totalPorts === 8 ? 'grid-cols-4' : totalPorts === 12 ? 'grid-cols-6' : 'grid-cols-12'}`}>
+              {Array.from({ length: totalPorts / 2 }, (_, idx) => {
                 const portNum = idx * 2 + 1;
+                const isLab2Uplink = lab.id === 'lab-2' && portNum === 1;
                 const dev = connectedPortMap.get(portNum);
-                const isConnected = !!dev;
+                const isConnected = !!dev || isLab2Uplink;
+
+                if (isLab2Uplink) {
+                  return (
+                    <div
+                      key={portNum}
+                      title="Port 1: Uplink Cable from Lab 1 Switch (Core Internet Line)"
+                      className="p-1.5 rounded flex flex-col items-center justify-center transition-all bg-amber-500/20 border border-amber-400/80 shadow-[0_0_8px_rgba(251,191,36,0.35)]"
+                    >
+                      <span className="w-2 h-2 rounded-full mb-1 bg-amber-400 animate-pulse" />
+                      <span className="text-[10px] text-amber-300 font-bold">{portNum} (Uplink)</span>
+                    </div>
+                  );
+                }
+
                 return (
                   <button
                     key={portNum}
@@ -129,9 +150,9 @@ export const SwitchModal: React.FC<Props> = ({
               })}
             </div>
 
-            {/* Bottom row: Even ports 2, 4, 6... 24 */}
-            <div className="grid grid-cols-12 gap-1.5 text-center font-mono">
-              {Array.from({ length: 12 }, (_, idx) => {
+            {/* Bottom row */}
+            <div className={`grid gap-1.5 text-center font-mono ${totalPorts === 8 ? 'grid-cols-4' : totalPorts === 12 ? 'grid-cols-6' : 'grid-cols-12'}`}>
+              {Array.from({ length: totalPorts / 2 }, (_, idx) => {
                 const portNum = (idx + 1) * 2;
                 const dev = connectedPortMap.get(portNum);
                 const isConnected = !!dev;

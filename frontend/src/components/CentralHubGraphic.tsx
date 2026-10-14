@@ -280,7 +280,7 @@ const labConfig = [
   {
     id: 'lab-2',
     label: 'Lab-2',
-    sublabel: 'Basic Lab (6 Systems)',
+    sublabel: 'Basic Lab (7 Systems)',
     roomTag: 'Room 2: Basic Computing',
     color: '#a855f7',
     glowColor: 'rgba(168,85,247,0.5)',
@@ -288,7 +288,7 @@ const labConfig = [
     textColor: 'text-purple-400',
     bgColor: 'bg-purple-500/10',
     Icon: Shield,
-    connectionNote: 'Connected directly from Lab-1 Switch',
+    connectionNote: 'Connected from Lab-1 Switch (Port 1 Uplink) • TP-Link 8-Port',
   },
   {
     id: 'lab-3',
@@ -314,7 +314,7 @@ const labConfig = [
     textColor: 'text-emerald-400',
     bgColor: 'bg-emerald-500/10',
     Icon: Layers,
-    connectionNote: 'Direct Cable from ZTE Router',
+    connectionNote: 'Direct Cable from ZTE Router • TP-Link 12-Port',
   },
 ];
 

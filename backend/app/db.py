@@ -40,7 +40,8 @@ LAB2_MANUAL_NETWORK = {
     3: {"ip": "192.168.1.73", "mac": "00-F7-9C-5A-90-04", "is_online": 1},
     4: {"ip": "192.168.1.74", "mac": "Offline / Unreachable", "is_online": 0},
     5: {"ip": "192.168.1.75", "mac": "40-8D-5C-D6-CF-F0", "is_online": 1},
-    8: {"ip": "192.168.1.78", "mac": "Offline / Unreachable", "is_online": 0},
+    6: {"ip": "192.168.1.76", "mac": "2C-FD-A1-44-10-10", "is_online": 0},
+    7: {"ip": "192.168.1.77", "mac": "2C-FD-A1-44-10-11", "is_online": 0},
 }
 
 LAB4_MANUAL_NETWORK = {
@@ -147,12 +148,12 @@ def init_db(force_reseed: bool = False):
             ),
             (
                 "lab-2",
-                "Lab 2 (Basic Lab): 6 Systems",
-                "Basic computing lab connected via uplink cable from Lab 1 Switch.",
+                "Lab 2 (Basic Lab): 7 Systems",
+                "Basic computing lab with TP-Link 8-Port Switch (Port 1 Uplink from Lab 1 Switch, Ports 2-8 connected to 7 PCs).",
                 0,
-                "Lab 2 Switch (24-Port)",
-                "Netgear ProSAFE FS724T / 24-Port",
-                24,
+                "Lab 2 Switch (TP-Link 8-Port)",
+                "TP-Link TL-SF1008D / 8-Port 100Mbps",
+                8,
                 "100 Mbps",
                 "Unmanaged (Layer 2)",
                 "—",
@@ -174,11 +175,11 @@ def init_db(force_reseed: bool = False):
             (
                 "lab-4",
                 "Lab 4 Hall: 8 Systems",
-                "Hall lab with 8 PCs and switch connected via direct cable from Router.",
+                "Hall lab with 8 PCs and TP-Link 12-Port switch connected via direct cable from Router.",
                 0,
-                "Lab 4 Switch (24-Port)",
-                "Netgear ProSAFE JFS524 / 24-Port 100Mbps",
-                24,
+                "Lab 4 Switch (TP-Link 12-Port)",
+                "TP-Link TL-SF1016D / 12-Port 100Mbps",
+                12,
                 "100 Mbps",
                 "Unmanaged (Layer 2)",
                 "—",
@@ -214,14 +215,15 @@ def init_db(force_reseed: bool = False):
             (11, "Lenovo",     "Intel i5", "500GB", "128GB", "8GB",   "Prodot",  "ViewSonic", "Lapcare"),
         ]
 
-        # --- LAB 2 (Basic Lab) (6 Systems) ---
+        # --- LAB 2 (Basic Lab) (7 Systems) ---
         lab2_audit = [
             (1, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
             (2, "HP",         "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "AOC",       "Logitech"),
             (3, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
             (4, "HP",         "Intel i3",   "None",  "128GB", "8GB", "LENOVO",  "ViewSonic", "Prodot"),
             (5, "Intex",      "Intel i3",   "250GB", "128GB", "4GB", "Prodot",  "TECHCOM",   "Prodot"),
-            (8, "HP",         "Intel i3",   "500GB", "None",  "8GB", "Lapcare", "ViewSonic", "Lapcare"),
+            (6, "HP",         "Core 2 Duo", "None",  "128GB", "4GB", "Prodot",  "Necola",    "PCS"),
+            (7, "HP",         "Intel i3",   "500GB", "None",  "6GB", "Prodot",  "EVM",       "Techcom"),
         ]
 
         # --- LAB 3 Hall (8 Systems - OFFLINE, NO SWITCH, NO INTERNET WILL BE IN FUTURE) ---
@@ -285,13 +287,14 @@ def init_db(force_reseed: bool = False):
 
                 notes = f"Company: {company} | Monitor: {monitor} | Keyboard: {keyboard} | Mouse: {mouse} | HDD: {hdd} | SSD: {ssd}"
                 conn_type = "airgap" if lab_id == "lab-3" else "wired"
+                sw_port = (sys_no + 1) if lab_id == "lab-2" else sys_no
                 devices_to_insert.append((
                     f"{prefix}{pc_num}",
                     lab_id,
                     f"PC-{sys_no} ({company})",
                     ip,
                     mac,
-                    sys_no,
+                    sw_port,
                     cpu,
                     ram,
                     format_storage(hdd, ssd),
@@ -362,7 +365,8 @@ def init_db(force_reseed: bool = False):
         (3, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
         (4, "HP",         "Intel i3",   "None",  "128GB", "8GB", "LENOVO",  "ViewSonic", "Prodot"),
         (5, "Intex",      "Intel i3",   "250GB", "128GB", "4GB", "Prodot",  "TECHCOM",   "Prodot"),
-        (8, "HP",         "Intel i3",   "500GB", "None",  "8GB", "Lapcare", "ViewSonic", "Lapcare"),
+        (6, "HP",         "Core 2 Duo", "None",  "128GB", "4GB", "Prodot",  "Necola",    "PCS"),
+        (7, "HP",         "Intel i3",   "500GB", "None",  "6GB", "Prodot",  "EVM",       "Techcom"),
     ]
     lab3_audit = [
         (1, "Lenovo",     "Core 2 Duo", "500GB", "None",  "4GB", "Prodot",   "Philips",   "Techcom"),
@@ -392,7 +396,7 @@ def init_db(force_reseed: bool = False):
         ("lab-4", "lab4-pc", lab4_audit, 1),
     ]
 
-    # Synchronize workstations with the official Audit Report (35 Systems)
+    # Synchronize workstations with the official Audit Report (34 Systems)
     valid_ids = []
     now_iso = datetime.now(timezone.utc).isoformat()
     for lab_id, prefix, audit_data, default_online in all_audit_labs:
@@ -401,30 +405,70 @@ def init_db(force_reseed: bool = False):
             valid_ids.append(dev_id)
             notes = f"Company: {company} | Monitor: {monitor} | Keyboard: {keyboard} | Mouse: {mouse} | HDD: {hdd} | SSD: {ssd}"
             conn_type = "airgap" if lab_id == "lab-3" else "wired"
-            is_host = 0
+            sw_port = (sys_no + 1) if lab_id == "lab-2" else sys_no
 
-            cursor.execute("""
-            UPDATE devices
-            SET company = ?, processor = ?, os = 'Windows 10', hdd = ?, ssd = ?, ram = ?,
-                mouse = ?, monitor = ?, keyboard = ?, status = 'On',
-                storage = ?, security = ?, notes = ?, connection_type = ?,
-                name = ?
-            WHERE id = ?
-            """, (
-                company, cpu, hdd, ssd, ram,
-                mouse, monitor, keyboard,
-                format_storage(hdd, ssd), f"KB: {keyboard} • Mouse: {mouse}", notes, conn_type,
-                f"PC-{sys_no} ({company})",
-                dev_id
-            ))
+            cursor.execute("SELECT COUNT(*) FROM devices WHERE id = ?", (dev_id,))
+            if cursor.fetchone()[0] > 0:
+                cursor.execute("""
+                UPDATE devices
+                SET company = ?, processor = ?, os = 'Windows 10', hdd = ?, ssd = ?, ram = ?,
+                    mouse = ?, monitor = ?, keyboard = ?, status = 'On',
+                    storage = ?, security = ?, notes = ?, connection_type = ?,
+                    name = ?, switch_port = ?
+                WHERE id = ?
+                """, (
+                    company, cpu, hdd, ssd, ram,
+                    mouse, monitor, keyboard,
+                    format_storage(hdd, ssd), f"KB: {keyboard} • Mouse: {mouse}", notes, conn_type,
+                    f"PC-{sys_no} ({company})", sw_port,
+                    dev_id
+                ))
+            else:
+                if lab_id == "lab-1":
+                    net = LAB1_MANUAL_NETWORK.get(sys_no, {"ip": f"192.168.1.{59 + sys_no}", "mac": "Offline / Unreachable", "is_online": 0})
+                elif lab_id == "lab-2":
+                    net = LAB2_MANUAL_NETWORK.get(sys_no, {"ip": f"192.168.1.{70 + sys_no}", "mac": "Offline / Unreachable", "is_online": 0})
+                elif lab_id == "lab-3":
+                    net = {"ip": "Offline (No Internet)", "mac": f"70-85-C2-91-33-{10 + sys_no:02x}".upper(), "is_online": 0}
+                else:
+                    net = LAB4_MANUAL_NETWORK.get(sys_no, {"ip": f"192.168.1.{80 + sys_no}", "mac": "Offline / Unreachable", "is_online": 0})
+
+                cursor.execute("""
+                INSERT INTO devices (
+                    id, lab_id, name, ip, mac, switch_port, processor, ram, storage, os, security,
+                    is_online, is_host_machine, last_seen, notes, connection_type,
+                    company, hdd, ssd, mouse, monitor, keyboard, status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    dev_id, lab_id, f"PC-{sys_no} ({company})", net["ip"], net["mac"], sw_port,
+                    cpu, ram, format_storage(hdd, ssd), "Windows 10", f"KB: {keyboard} • Mouse: {mouse}",
+                    net["is_online"], net.get("is_host", 0), now_iso, notes, conn_type,
+                    company, hdd, ssd, mouse, monitor, keyboard, "On"
+                ))
 
     # Remove any extra device that is not in the valid audit list
     placeholders = ",".join(["?"] * len(valid_ids))
     cursor.execute(f"DELETE FROM devices WHERE id NOT IN ({placeholders})", valid_ids)
 
     # Sync Lab metadata
-    cursor.execute("UPDATE labs SET name = 'Lab 2 (Basic Lab): 6 Systems' WHERE id = 'lab-2'")
-    cursor.execute("UPDATE labs SET name = 'Lab 4 Hall: 8 Systems' WHERE id = 'lab-4'")
+    cursor.execute("""
+        UPDATE labs 
+        SET name = 'Lab 2 (Basic Lab): 7 Systems',
+            description = 'Basic computing lab with TP-Link 8-Port Switch (Port 1 Uplink from Lab 1 Switch, Ports 2-8 connected to 7 PCs).',
+            switch_name = 'Lab 2 Switch (TP-Link 8-Port)',
+            switch_model = 'TP-Link TL-SF1008D / 8-Port 100Mbps',
+            switch_ports = 8
+        WHERE id = 'lab-2'
+    """)
+    cursor.execute("""
+        UPDATE labs 
+        SET name = 'Lab 4 Hall: 8 Systems',
+            description = 'Hall lab with 8 PCs and TP-Link 12-Port switch connected via direct cable from Router.',
+            switch_name = 'Lab 4 Switch (TP-Link 12-Port)',
+            switch_model = 'TP-Link TL-SF1016D / 12-Port 100Mbps',
+            switch_ports = 12
+        WHERE id = 'lab-4'
+    """)
 
     # Synchronize Lab 1 manual assigned IPs, MACs, and online reachability
     for sys_no, net_info in LAB1_MANUAL_NETWORK.items():
@@ -435,14 +479,14 @@ def init_db(force_reseed: bool = False):
             WHERE id = ?
         """, (net_info["ip"], net_info["mac"], net_info["is_online"], net_info.get("is_host", 0), dev_id))
 
-    # Synchronize Lab 2 manual assigned IPs, MACs, and online reachability
+    # Synchronize Lab 2 manual assigned IPs, MACs, switch_port, and online reachability
     for sys_no, net_info in LAB2_MANUAL_NETWORK.items():
         dev_id = f"lab2-pc{sys_no:02d}"
         cursor.execute("""
             UPDATE devices
-            SET ip = ?, mac = ?, is_online = ?, is_host_machine = ?
+            SET ip = ?, mac = ?, is_online = ?, is_host_machine = ?, switch_port = ?
             WHERE id = ?
-        """, (net_info["ip"], net_info["mac"], net_info["is_online"], net_info.get("is_host", 0), dev_id))
+        """, (net_info["ip"], net_info["mac"], net_info["is_online"], net_info.get("is_host", 0), sys_no + 1, dev_id))
 
     # Synchronize Lab 4 manual assigned IPs, MACs, and online reachability
     for sys_no, net_info in LAB4_MANUAL_NETWORK.items():
@@ -507,33 +551,33 @@ def init_db(force_reseed: bool = False):
             ),
             (
                 "switch-lab2",
-                "Lab 2 Switch (24-Port 100Mbps)",
+                "Lab 2 Switch (TP-Link 8-Port 100Mbps)",
                 "switch",
-                "Netgear",
-                "ProSAFE FS724T",
+                "TP-Link",
+                "TL-SF1008D 8-Port Desktop Switch",
                 "Lab 2 (Basic Lab)",
                 "wired",
                 "Unmanaged (Layer 2)",
                 "—",
                 1,
                 now_iso,
-                "24 FastEthernet Ports + 2 Gigabit Uplink Ports",
-                "Unmanaged Layer-2 switch uplinked from Lab 1 Switch."
+                "8 FastEthernet 10/100 RJ-45 Ports • Port 1 Uplink from Lab 1 Switch • Ports 2-8 to 7 Workstations",
+                "Unmanaged Layer-2 TP-Link switch uplinked from Lab 1 Switch (Port 1 Uplink, Ports 2-8 to PC 1-7)."
             ),
             (
                 "switch-lab4",
-                "Lab 4 Switch (24-Port 100Mbps)",
+                "Lab 4 Switch (TP-Link 12-Port 100Mbps)",
                 "switch",
-                "Netgear",
-                "ProSAFE JFS524",
+                "TP-Link",
+                "TL-SF1016D / 12-Port 100Mbps",
                 "Lab 4 (Hall Lab)",
                 "wired",
                 "Unmanaged (Layer 2)",
                 "—",
                 1,
                 now_iso,
-                "24 FastEthernet Ports • Auto-MDI/MDIX",
-                "Unmanaged Layer-2 switch connected via direct cable from ZTE Gateway Router."
+                "12 FastEthernet 10/100 RJ-45 Ports • Direct Cable from ZTE Router • 8 Workstations Connected",
+                "Unmanaged Layer-2 TP-Link switch connected via direct cable from ZTE Gateway Router."
             ),
             (
                 "printer-hp",
@@ -594,13 +638,31 @@ def init_db(force_reseed: bool = False):
         SET ip = '192.168.1.2', mac = 'B4-4C-3B-58-B3-9E'
         WHERE id = 'nvr-dahua'
     """)
+    cursor.execute("""
+        UPDATE infrastructure_devices 
+        SET name = 'Lab 2 Switch (TP-Link 8-Port 100Mbps)', 
+            brand = 'TP-Link', 
+            model = 'TL-SF1008D 8-Port Desktop Switch', 
+            specs = '8 FastEthernet 10/100 RJ-45 Ports • Port 1 Uplink from Lab 1 Switch • Ports 2-8 to 7 Workstations',
+            notes = 'Unmanaged Layer-2 TP-Link switch uplinked from Lab 1 Switch (Port 1 Uplink, Ports 2-8 to PC 1-7).'
+        WHERE id = 'switch-lab2'
+    """)
+    cursor.execute("""
+        UPDATE infrastructure_devices 
+        SET name = 'Lab 4 Switch (TP-Link 12-Port 100Mbps)', 
+            brand = 'TP-Link', 
+            model = 'TL-SF1016D / 12-Port 100Mbps', 
+            specs = '12 FastEthernet 10/100 RJ-45 Ports • Direct Cable from ZTE Router • 8 Workstations Connected',
+            notes = 'Unmanaged Layer-2 TP-Link switch connected via direct cable from ZTE Gateway Router.'
+        WHERE id = 'switch-lab4'
+    """)
     # Unmanaged Layer-2 Switches do not have IP addresses or user MACs
     cursor.execute("UPDATE infrastructure_devices SET ip = 'Unmanaged (Layer 2)', mac = '—' WHERE category = 'switch'")
     cursor.execute("UPDATE labs SET switch_ip = 'Unmanaged (Layer 2)', switch_mac = '—' WHERE is_offline = 0")
 
     # Synchronize Labs subnets and names
     cursor.execute("UPDATE labs SET subnet = '192.168.1.0/24' WHERE is_offline = 0")
-    cursor.execute("UPDATE labs SET name = 'Lab 2 (Basic Lab): 6 Systems' WHERE id = 'lab-2'")
+    cursor.execute("UPDATE labs SET name = 'Lab 2 (Basic Lab): 7 Systems' WHERE id = 'lab-2'")
     cursor.execute("UPDATE labs SET name = 'Lab 4 Hall: 8 Systems' WHERE id = 'lab-4'")
 
     # Convert any lingering 10.123.122.x device IPs to 192.168.1.x

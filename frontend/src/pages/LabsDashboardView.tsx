@@ -276,7 +276,7 @@ export const LabsDashboardView: React.FC<Props> = ({
               Connected Laboratory Infrastructure
             </h2>
             <p className="text-xs text-slate-400 font-mono mt-0.5">
-              Select any laboratory card below to view its visual Network Topology, Netgear 24-Port Switch, and Workstations.
+              Select any laboratory card below to view its visual Network Topology, Switch faceplate, and Workstations.
             </p>
           </div>
           <span className="text-xs font-mono text-cyan-400 hidden sm:inline">
@@ -329,14 +329,14 @@ export const LabsDashboardView: React.FC<Props> = ({
                   {lab.description}
                 </p>
 
-                {/* Netgear Switch Hardware Box */}
+                {/* Switch Hardware Box */}
                 <div
                   onClick={(e) => {
                     e.stopPropagation();
                     setInspectedSwitchLab(lab);
                   }}
                   className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-cyan-500/40 transition-colors font-mono text-xs space-y-2 mb-4 group/switch"
-                  title="Click to view 24-Port Netgear Switch faceplate and linked devices"
+                  title="Click to view Hardware Switch faceplate and linked devices"
                 >
                   <div className="flex items-center justify-between text-slate-400">
                     <span className="flex items-center gap-1.5 text-cyan-400 font-semibold">
@@ -353,7 +353,7 @@ export const LabsDashboardView: React.FC<Props> = ({
                     <span className="text-cyan-300 font-bold">{lab.switch_speed}</span>
                   </div>
                   <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">
-                    <span>24-Port Switch</span>
+                    <span>{lab.switch_ports > 0 ? `${lab.switch_ports}-Port Switch` : 'No Switch'}</span>
                     <span className="text-emerald-400 font-bold">
                       {lab.pc_count} / {lab.switch_ports} Ports Active
                     </span>
@@ -418,7 +418,7 @@ export const LabsDashboardView: React.FC<Props> = ({
           {[
             { id: 'all', label: `All Labs (${totalWorkstations})` },
             { id: 'lab-1', label: 'Lab 1 (11 PCs)' },
-            { id: 'lab-2', label: 'Lab 2 (6 PCs)' },
+            { id: 'lab-2', label: 'Lab 2 (7 PCs)' },
             { id: 'lab-3', label: 'Lab 3 Offline (8 PCs)' },
             { id: 'lab-4', label: 'Lab 4 (8 PCs)' },
           ].map((item) => (

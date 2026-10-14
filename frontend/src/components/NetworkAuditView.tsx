@@ -310,7 +310,7 @@ export const NetworkAuditView: React.FC = () => {
           <div className="text-xl font-black text-blue-300 mt-1">
             {summary ? summary.total_switches : 3}
           </div>
-          <div className="text-[9px] text-slate-400 mt-0.5">24-Port Netgear</div>
+          <div className="text-[9px] text-slate-400 mt-0.5">Netgear & TP-Link</div>
         </button>
 
         {/* Card 4: Total PCs */}
@@ -327,9 +327,9 @@ export const NetworkAuditView: React.FC = () => {
             <Tv className="w-3.5 h-3.5 text-cyan-400" />
           </div>
           <div className="text-xl font-black text-cyan-300 mt-1">
-            {summary ? summary.total_pcs : 33}
+            {summary ? summary.total_pcs : 34}
           </div>
-          <div className="text-[9px] text-slate-400 mt-0.5">4 Labs Total</div>
+          <div className="text-[9px] text-slate-400 mt-0.5">4 Labs (34 Workstations)</div>
         </button>
 
         {/* Card 5: Total Wired */}
