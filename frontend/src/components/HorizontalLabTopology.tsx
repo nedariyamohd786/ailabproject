@@ -387,37 +387,38 @@ function SwitchNode({
           >
             {/* Top label bar */}
             <div className="w-full text-center">
-              <div className="text-[7px] font-extrabold text-cyan-400 tracking-widest uppercase">
+              <div className="text-[8px] font-black text-cyan-300 tracking-widest uppercase">
                 {isTpLink ? 'TP-LINK' : 'NETGEAR'}
               </div>
-              <div className="text-[6px] text-slate-400 tracking-wider">
-                {totalPorts === 8 ? 'TL-SF1008D (8-P)' : totalPorts === 12 ? 'TL-SF1016D (12-P)' : 'ProSAFE 24-Port'}
+              <div className="text-[6.5px] text-slate-300 font-bold tracking-wider">
+                {totalPorts === 8 ? 'TL-SF1008D (8-Port)' : totalPorts === 12 ? 'TL-SF1016D (12-Port)' : 'ProSAFE 24-Port'}
               </div>
             </div>
 
             {/* Status LED row */}
             <div className="flex gap-1.5 items-center">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_#4ade80]" />
-              <span className="w-2 h-2 rounded-full bg-amber-400" style={{ animationDelay: '0.3s' }} />
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_6px_#22d3ee]" style={{ animationDelay: '0.6s' }} />
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_#4ade80]" title="Power LED" />
+              <span className="w-2 h-2 rounded-full bg-amber-400" style={{ animationDelay: '0.3s' }} title="Activity LED" />
+              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_6px_#22d3ee]" style={{ animationDelay: '0.6s' }} title="LAN Status" />
             </div>
 
             {/* Port grid */}
             {totalPorts === 8 ? (
-              /* 8 Ports: 2 rows of 4 ports. Port 1 is Uplink from Lab 1 Switch */
-              <div className="space-y-1.5">
+              /* 8 Ports: 2 rows of 4 ports with clear port numbers and Port 1 Uplink */
+              <div className="space-y-1.5 w-full px-1">
                 {[0, 1].map((row) => (
-                  <div key={row} className="flex gap-1.5">
+                  <div key={row} className="flex gap-1.5 justify-center">
                     {[0, 1, 2, 3].map((col) => {
                       const portNum = row * 4 + col + 1; // 1 to 8
                       if (portNum === 1) {
                         return (
                           <div
                             key={col}
-                            title="Port 1: Uplink from Lab 1 Switch (Internet)"
-                            className="w-4 h-3.5 rounded-sm border bg-amber-500/40 border-amber-400 shadow-[0_0_5px_#fbbf24] flex items-center justify-center"
+                            title="Port 1: Internet Uplink Cable from Lab 1 Switch"
+                            className="w-5 h-5 rounded-md border-2 border-amber-400 bg-amber-500/30 flex flex-col items-center justify-center shadow-[0_0_8px_#fbbf24]"
                           >
-                            <span className="w-1 h-1 rounded-full bg-amber-300 animate-pulse" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />
+                            <span className="text-[6.5px] font-black text-amber-200 leading-none mt-0.5">1▲</span>
                           </div>
                         );
                       }
@@ -427,15 +428,18 @@ function SwitchNode({
                       return (
                         <div
                           key={col}
-                          title={dev ? `Port ${portNum}: ${dev.name}` : `Port ${portNum}: Empty`}
-                          className={`w-4 h-3.5 rounded-sm border transition-colors ${
+                          title={dev ? `Port ${portNum}: ${dev.name} (${dev.ip})` : `Port ${portNum}: Empty`}
+                          className={`w-5 h-5 rounded-md border-2 flex flex-col items-center justify-center transition-all ${
                             isConnected && isOnline
-                              ? 'bg-emerald-500/50 border-emerald-400 shadow-[0_0_4px_#4ade80]'
+                              ? 'border-emerald-400 bg-emerald-500/40 shadow-[0_0_8px_#4ade80]'
                               : isConnected
-                              ? 'bg-red-500/30 border-red-500/60'
-                              : 'bg-slate-900/80 border-slate-700'
+                              ? 'border-red-500/80 bg-red-500/20 shadow-[0_0_6px_rgba(239,68,68,0.4)]'
+                              : 'border-slate-700 bg-slate-900/80'
                           }`}
-                        />
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${isConnected && isOnline ? 'bg-emerald-300' : isConnected ? 'bg-red-400' : 'bg-slate-600'}`} />
+                          <span className="text-[6.5px] font-bold text-slate-300 leading-none mt-0.5">{portNum}</span>
+                        </div>
                       );
                     })}
                   </div>
@@ -445,7 +449,7 @@ function SwitchNode({
               /* 12 Ports: 2 rows of 6 ports. Ports 1 to 8 connected to PC 1-8 */
               <div className="space-y-1">
                 {[0, 1].map((row) => (
-                  <div key={row} className="flex gap-1">
+                  <div key={row} className="flex gap-1 justify-center">
                     {[0, 1, 2, 3, 4, 5].map((col) => {
                       const portNum = row * 6 + col + 1; // 1 to 12
                       const dev = lab.devices.find((d) => d.switch_port === portNum);
@@ -455,14 +459,16 @@ function SwitchNode({
                         <div
                           key={col}
                           title={dev ? `Port ${portNum}: ${dev.name}` : `Port ${portNum}: Empty`}
-                          className={`w-3.5 h-3 rounded-sm border transition-colors ${
+                          className={`w-3.5 h-3.5 rounded-sm border transition-colors flex items-center justify-center ${
                             isConnected && isOnline
                               ? 'bg-emerald-500/50 border-emerald-400 shadow-[0_0_4px_#4ade80]'
                               : isConnected
                               ? 'bg-red-500/30 border-red-500/60'
                               : 'bg-slate-900/80 border-slate-700'
                           }`}
-                        />
+                        >
+                          <span className="text-[5.5px] font-mono font-bold text-slate-300">{portNum}</span>
+                        </div>
                       );
                     })}
                   </div>
@@ -472,7 +478,7 @@ function SwitchNode({
               /* 24 Ports: 4 rows of 6 ports */
               <div className="space-y-1">
                 {[0, 1, 2, 3].map((row) => (
-                  <div key={row} className="flex gap-1">
+                  <div key={row} className="flex gap-1 justify-center">
                     {[0, 1, 2, 3, 4, 5].map((col) => {
                       const portIdx = row * 6 + col;
                       const isActive = portIdx < lab.pc_count;
@@ -499,7 +505,9 @@ function SwitchNode({
 
             {/* Bottom model text */}
             <div className="text-center">
-              <div className="text-[6px] text-slate-500 font-mono">100Mbps Fast Eth</div>
+              <div className="text-[6px] text-slate-400 font-mono">
+                {totalPorts === 8 ? 'Port 1 Uplink • Ports 2-8 PCs' : '100Mbps Fast Eth'}
+              </div>
               <div className="text-[7px] font-bold text-cyan-400/80">{lab.switch_speed}</div>
             </div>
           </div>
