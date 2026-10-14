@@ -306,8 +306,10 @@ function SwitchNode({
   onSelectLab: (labId: string) => void;
 }) {
   const uplink = getUplinkInfo(lab);
-  const totalPorts = lab.switch_ports || 24;
-  const isTpLink = totalPorts === 8 || totalPorts === 12;
+  const isLab2 = lab.id === 'lab-2';
+  const isLab4 = lab.id === 'lab-4';
+  const totalPorts = isLab2 ? 8 : isLab4 ? 12 : (lab.switch_ports || 24);
+  const isTpLink = isLab2 || isLab4 || totalPorts === 8 || totalPorts === 12 || lab.switch_name?.includes('TP-Link') || lab.switch_model?.includes('TP-Link');
 
   return (
     <div className="flex items-center select-none">

@@ -31,6 +31,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Prevent browser/mobile caching of index.html and static assets
+@app.middleware("http")
+async def add_no_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.endswith(".html") or request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
 # Include API routers
 app.include_router(labs_router)
 app.include_router(overview_router)

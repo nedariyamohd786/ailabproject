@@ -17,7 +17,6 @@ yarn-debug.log*
 yarn-error.log*
 
 # Builds and caches
-frontend/dist/
 .vite/
 *.log
 

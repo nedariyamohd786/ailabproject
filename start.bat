@@ -7,7 +7,7 @@ echo        IANT NETWORK ARCHITECT // Multi-Lab Infrastructure Monitor
 echo ====================================================================
 echo.
 echo [*] Local Laptop URL:  http://localhost:8000/
-echo [*] Mobile / Same Wi-Fi: http://10.123.122.119:8000/
+echo [*] Mobile / Same Wi-Fi: http://192.168.1.3:8000/
 echo.
 
 :: Open in Chrome on laptop

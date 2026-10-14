@@ -15,7 +15,9 @@ export const SwitchModal: React.FC<Props> = ({
   onClose,
   onSelectDevice,
 }) => {
-  const totalPorts = lab.switch_ports || 24;
+  const isLab2 = lab.id === 'lab-2';
+  const isLab4 = lab.id === 'lab-4';
+  const totalPorts = isLab2 ? 8 : isLab4 ? 12 : (lab.switch_ports || 24);
   const connectedPortMap = new Map<number, LabDevice>();
   devices.forEach((d) => connectedPortMap.set(d.switch_port, d));
 
