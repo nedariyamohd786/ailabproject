@@ -418,7 +418,7 @@ export const LabsDashboardView: React.FC<Props> = ({
           {[
             { id: 'all', label: `All Labs (${totalWorkstations})` },
             { id: 'lab-1', label: 'Lab 1 (11 PCs)' },
-            { id: 'lab-2', label: 'Lab 2 (8 PCs)' },
+            { id: 'lab-2', label: 'Lab 2 (6 PCs)' },
             { id: 'lab-3', label: 'Lab 3 Offline (8 PCs)' },
             { id: 'lab-4', label: 'Lab 4 (8 PCs)' },
           ].map((item) => (

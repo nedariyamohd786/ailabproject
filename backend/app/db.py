@@ -40,8 +40,6 @@ LAB2_MANUAL_NETWORK = {
     3: {"ip": "192.168.1.73", "mac": "00-F7-9C-5A-90-04", "is_online": 1},
     4: {"ip": "192.168.1.74", "mac": "Offline / Unreachable", "is_online": 0},
     5: {"ip": "192.168.1.75", "mac": "40-8D-5C-D6-CF-F0", "is_online": 1},
-    6: {"ip": "192.168.1.76", "mac": "Offline / Unreachable", "is_online": 0},
-    7: {"ip": "192.168.1.77", "mac": "Offline / Unreachable", "is_online": 0},
     8: {"ip": "192.168.1.78", "mac": "Offline / Unreachable", "is_online": 0},
 }
 
@@ -149,7 +147,7 @@ def init_db(force_reseed: bool = False):
             ),
             (
                 "lab-2",
-                "Lab 2 (Basic Lab): 8 Systems",
+                "Lab 2 (Basic Lab): 6 Systems",
                 "Basic computing lab connected via uplink cable from Lab 1 Switch.",
                 0,
                 "Lab 2 Switch (24-Port)",
@@ -216,15 +214,13 @@ def init_db(force_reseed: bool = False):
             (11, "Lenovo",     "Intel i5", "500GB", "128GB", "8GB",   "Prodot",  "ViewSonic", "Lapcare"),
         ]
 
-        # --- LAB 2 (Basic Lab) (8 Systems) ---
+        # --- LAB 2 (Basic Lab) (6 Systems) ---
         lab2_audit = [
             (1, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
             (2, "HP",         "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "AOC",       "Logitech"),
             (3, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
             (4, "HP",         "Intel i3",   "None",  "128GB", "8GB", "LENOVO",  "ViewSonic", "Prodot"),
             (5, "Intex",      "Intel i3",   "250GB", "128GB", "4GB", "Prodot",  "TECHCOM",   "Prodot"),
-            (6, "HP",         "Core 2 Duo", "None",  "128GB", "4GB", "Prodot",  "Necola",    "PCS"),
-            (7, "HP",         "Intel i3",   "500GB", "None",  "6GB", "Prodot",  "EVM",       "Techcom"),
             (8, "HP",         "Intel i3",   "500GB", "None",  "8GB", "Lapcare", "ViewSonic", "Lapcare"),
         ]
 
@@ -366,8 +362,6 @@ def init_db(force_reseed: bool = False):
         (3, "Consistent", "Intel i3",   "None",  "128GB", "4GB", "Lapcare", "EVM",       "Lapcare"),
         (4, "HP",         "Intel i3",   "None",  "128GB", "8GB", "LENOVO",  "ViewSonic", "Prodot"),
         (5, "Intex",      "Intel i3",   "250GB", "128GB", "4GB", "Prodot",  "TECHCOM",   "Prodot"),
-        (6, "HP",         "Core 2 Duo", "None",  "128GB", "4GB", "Prodot",  "Necola",    "PCS"),
-        (7, "HP",         "Intel i3",   "500GB", "None",  "6GB", "Prodot",  "EVM",       "Techcom"),
         (8, "HP",         "Intel i3",   "500GB", "None",  "8GB", "Lapcare", "ViewSonic", "Lapcare"),
     ]
     lab3_audit = [
@@ -429,7 +423,7 @@ def init_db(force_reseed: bool = False):
     cursor.execute(f"DELETE FROM devices WHERE id NOT IN ({placeholders})", valid_ids)
 
     # Sync Lab metadata
-    cursor.execute("UPDATE labs SET name = 'Lab 2 (Basic Lab): 8 Systems' WHERE id = 'lab-2'")
+    cursor.execute("UPDATE labs SET name = 'Lab 2 (Basic Lab): 6 Systems' WHERE id = 'lab-2'")
     cursor.execute("UPDATE labs SET name = 'Lab 4 Hall: 8 Systems' WHERE id = 'lab-4'")
 
     # Synchronize Lab 1 manual assigned IPs, MACs, and online reachability
@@ -604,8 +598,10 @@ def init_db(force_reseed: bool = False):
     cursor.execute("UPDATE infrastructure_devices SET ip = 'Unmanaged (Layer 2)', mac = '—' WHERE category = 'switch'")
     cursor.execute("UPDATE labs SET switch_ip = 'Unmanaged (Layer 2)', switch_mac = '—' WHERE is_offline = 0")
 
-    # Synchronize Labs subnets
+    # Synchronize Labs subnets and names
     cursor.execute("UPDATE labs SET subnet = '192.168.1.0/24' WHERE is_offline = 0")
+    cursor.execute("UPDATE labs SET name = 'Lab 2 (Basic Lab): 6 Systems' WHERE id = 'lab-2'")
+    cursor.execute("UPDATE labs SET name = 'Lab 4 Hall: 8 Systems' WHERE id = 'lab-4'")
 
     # Convert any lingering 10.123.122.x device IPs to 192.168.1.x
     cursor.execute("UPDATE devices SET ip = replace(ip, '10.123.122.', '192.168.1.') WHERE ip LIKE '10.123.122.%'")

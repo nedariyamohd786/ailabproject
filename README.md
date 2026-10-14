@@ -4,10 +4,10 @@
 
 ### Overview
 A real-time academic infrastructure and workstation hardware telemetry command center built for IANT.
-Supports 4 computer laboratories with 35 workstations connected through Netgear 24-Port 100Mbps switches.
+Supports 4 computer laboratories with 33 workstations connected through Netgear 24-Port 100Mbps switches.
 
 - **Lab 1 (Software Lab)**: 11 Workstations
-- **Lab 2 (Basic Lab)**: 8 Workstations
+- **Lab 2 (Basic Lab)**: 6 Workstations
 - **Lab 3 (Air-Gapped / Hardware Lab)**: 8 Workstations (Isolated Offline)
 - **Lab 4 (Systems & Hall Lab)**: 8 Workstations
 

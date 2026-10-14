@@ -280,7 +280,7 @@ const labConfig = [
   {
     id: 'lab-2',
     label: 'Lab-2',
-    sublabel: 'Basic Lab (8 Systems)',
+    sublabel: 'Basic Lab (6 Systems)',
     roomTag: 'Room 2: Basic Computing',
     color: '#a855f7',
     glowColor: 'rgba(168,85,247,0.5)',
