@@ -625,30 +625,36 @@ export const CentralHubGraphic: React.FC<Props> = ({
                 </circle>
 
                 {/* Cable badge pill */}
-                <g transform={`translate(${c.labelX}, ${c.labelY})`}>
-                  <rect
-                    x={-c.label.length * 3.2 - 10}
-                    y={-10}
-                    width={c.label.length * 6.4 + 20}
-                    height={20}
-                    rx={7}
-                    fill="#020617"
-                    stroke={c.color}
-                    strokeWidth={c.isHighlighted ? '1.5' : '1'}
-                    strokeOpacity={c.isHighlighted ? 0.9 : 0.65}
-                  />
-                  <text
-                    x={0}
-                    y={3.5}
-                    textAnchor="middle"
-                    fill="#f8fafc"
-                    fontSize="9.5"
-                    fontWeight="800"
-                    fontFamily="monospace"
-                  >
-                    {c.label}
-                  </text>
-                </g>
+                {(() => {
+                  const pillWidth = Math.max(110, c.label.length * 7.5 + 24);
+                  const halfW = pillWidth / 2;
+                  return (
+                    <g transform={`translate(${c.labelX}, ${c.labelY})`}>
+                      <rect
+                        x={-halfW}
+                        y={-11}
+                        width={pillWidth}
+                        height={22}
+                        rx={11}
+                        fill="#020617"
+                        stroke={c.color}
+                        strokeWidth={c.isHighlighted ? '1.8' : '1.2'}
+                        strokeOpacity={c.isHighlighted ? 0.95 : 0.75}
+                      />
+                      <text
+                        x={0}
+                        y={3.5}
+                        textAnchor="middle"
+                        fill="#f8fafc"
+                        fontSize="9.5"
+                        fontWeight="800"
+                        letterSpacing="0.02em"
+                      >
+                        {c.label}
+                      </text>
+                    </g>
+                  );
+                })()}
               </g>
             );
           })}

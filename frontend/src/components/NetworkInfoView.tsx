@@ -7,6 +7,7 @@ import {
   Layers,
   X,
   Zap,
+  Globe,
 } from 'lucide-react';
 
 /* ─────────────────────────────────────────────────────────────
@@ -224,28 +225,73 @@ function FirewallGuardGraphic({ isHovered }: { isHovered: boolean }) {
 /** GTPL Optical Fiber ISP Graphic */
 function GtplFiberGraphic({ isHovered }: { isHovered: boolean }) {
   return (
-    <div className={`relative flex flex-col items-center transition-all duration-200 ${isHovered ? 'scale-110' : ''}`}>
+    <div className={`relative flex flex-col items-center transition-all duration-300 ${isHovered ? 'scale-105' : ''}`}>
+      {/* Main Optical ONT Chassis */}
       <div
-        className={`w-36 h-14 rounded-2xl border-2 flex flex-col items-center justify-between p-2.5 relative
-          bg-gradient-to-b from-slate-800 via-slate-850 to-slate-900 transition-all duration-200
+        className={`w-64 sm:w-72 rounded-2xl border-2 flex flex-col justify-between p-3 relative
+          bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 transition-all duration-300
           ${isHovered
-            ? 'border-cyan-300 shadow-[0_0_35px_rgba(6,182,212,0.6),inset_0_0_15px_rgba(6,182,212,0.2)]'
-            : 'border-cyan-500/80 shadow-[0_0_20px_rgba(6,182,212,0.3)]'
+            ? 'border-cyan-300 shadow-[0_0_35px_rgba(6,182,212,0.55),inset_0_0_15px_rgba(6,182,212,0.15)]'
+            : 'border-cyan-500/70 shadow-[0_0_20px_rgba(6,182,212,0.25)]'
           }`}
       >
-        <div className="flex items-center justify-between w-full px-1">
-          <span className="text-[8px] font-black text-cyan-400 uppercase tracking-widest">ISP UPLINK</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_#4ade80]" />
+        {/* Top Header Row */}
+        <div className="flex items-center justify-between w-full pb-1.5 border-b border-slate-800/80">
+          <div className="flex items-center gap-1.5">
+            <Globe className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="text-[8.5px] font-black text-cyan-400 uppercase tracking-widest">
+              OPTICAL FIBER WAN
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_#4ade80]" />
+            <span className="text-[7.5px] font-extrabold text-emerald-300 tracking-wider">
+              CARRIER ACTIVE
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-black text-white">GTPL Fiber</span>
-          <span className="px-1.5 py-0.5 rounded text-[8px] font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
-            80 Mbps
-          </span>
+        {/* Center Brand & Plan Row */}
+        <div className="flex items-center justify-between w-full py-2 px-0.5">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 p-0.5 flex items-center justify-center shadow-[0_0_12px_rgba(6,182,212,0.4)]">
+              <Zap className="w-4 h-4 text-white fill-white" />
+            </div>
+            <div className="text-left">
+              <div className="text-sm font-black text-white tracking-wide leading-tight flex items-center gap-1">
+                GTPL <span className="text-cyan-400">FIBER</span>
+              </div>
+              <div className="text-[8px] font-medium text-slate-400 tracking-tight">
+                Broadband (80 Mbps Plan)
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-end">
+            <div className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-cyan-500/20 to-blue-500/20 border border-cyan-400/50 shadow-[0_0_10px_rgba(6,182,212,0.25)] flex items-center gap-1">
+              <span className="text-xs font-black text-cyan-200 tracking-wide">80 Mbps</span>
+            </div>
+            <span className="text-[7px] font-extrabold text-slate-400 mt-1 uppercase tracking-wider">
+              Unlimited FTTH
+            </span>
+          </div>
         </div>
 
-        <div className="text-[7px] text-slate-400">High-Speed Optical Broadband</div>
+        {/* Bottom Technical Spec Row */}
+        <div className="w-full flex items-center justify-between pt-1.5 border-t border-slate-800/80 text-[7.5px]">
+          <span className="text-slate-400 font-medium">Core Gateway Feed</span>
+          <span className="text-cyan-300 font-mono font-bold">1310/1490nm Laser</span>
+        </div>
+      </div>
+
+      {/* Optical SC/APC Fiber Coupler Port at Chassis Bottom */}
+      <div className="flex flex-col items-center">
+        <div
+          className="w-7 h-2 bg-emerald-600 rounded-b-sm border-x border-b border-emerald-400 shadow-[0_0_8px_#10b981] flex items-center justify-center"
+          title="Optical SC/APC Fiber Port"
+        >
+          <span className="w-2 h-0.5 bg-emerald-200 rounded-xs" />
+        </div>
       </div>
     </div>
   );
@@ -601,37 +647,43 @@ export const NetworkInfoView: React.FC<{ onNavigateToLabTopology?: () => void }>
                 </circle>
 
                 {/* Cable label pill */}
-                <g transform={`translate(${c.x}, ${c.y})`}>
-                  <rect
-                    x={-c.label.length * 3.2 - 8}
-                    y={-10}
-                    width={c.label.length * 6.4 + 16}
-                    height={20}
-                    rx={6}
-                    fill="#020617"
-                    stroke={c.color}
-                    strokeWidth="1"
-                    strokeOpacity="0.75"
-                  />
-                  <text
-                    x={0}
-                    y={3.5}
-                    textAnchor="middle"
-                    fill="#f1f5f9"
-                    fontSize="9"
-                    fontWeight="800"
-                    fontFamily="monospace"
-                  >
-                    {c.label}
-                  </text>
-                </g>
+                {(() => {
+                  const pillWidth = Math.max(110, c.label.length * 7.5 + 24);
+                  const halfW = pillWidth / 2;
+                  return (
+                    <g transform={`translate(${c.x}, ${c.y})`}>
+                      <rect
+                        x={-halfW}
+                        y={-11}
+                        width={pillWidth}
+                        height={22}
+                        rx={11}
+                        fill="#020617"
+                        stroke={c.color}
+                        strokeWidth="1.5"
+                        strokeOpacity="0.85"
+                      />
+                      <text
+                        x={0}
+                        y={3.5}
+                        textAnchor="middle"
+                        fill="#f8fafc"
+                        fontSize="9.5"
+                        fontWeight="800"
+                        letterSpacing="0.02em"
+                      >
+                        {c.label}
+                      </text>
+                    </g>
+                  );
+                })()}
               </g>
             );
           })}
         </svg>
 
         {/* ─── TOP: GTPL OPTICAL FIBER ISP ─── */}
-        <div className="relative z-10 flex flex-col items-center">
+        <div className="relative z-10 flex flex-col items-center mb-10 sm:mb-12">
           <div
             ref={ispRef}
             onMouseMove={(e) => {
@@ -642,9 +694,6 @@ export const NetworkInfoView: React.FC<{ onNavigateToLabTopology?: () => void }>
             className="cursor-pointer group flex flex-col items-center"
           >
             <GtplFiberGraphic isHovered={hoveredNode === 'isp'} />
-            <span className="text-[10px] font-black text-cyan-300 mt-1.5 group-hover:text-white transition-colors">
-              GTPL Broadband (80 Mbps Plan)
-            </span>
           </div>
         </div>
 
