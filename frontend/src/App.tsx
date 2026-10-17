@@ -12,6 +12,7 @@ import {
   Sun,
   Moon,
   Menu,
+  RefreshCw,
 } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -26,6 +27,9 @@ export const App: React.FC = () => {
   // Multi-Lab State
   const [labs, setLabs] = useState<LabItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [secondsUntilNextRefresh, setSecondsUntilNextRefresh] = useState(30);
+  const [isAutoRefreshEnabled, setIsAutoRefreshEnabled] = useState(true);
   const [isScanning, setIsScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(true);
@@ -40,10 +44,14 @@ export const App: React.FC = () => {
     }
   }, [isDarkMode]);
 
-  // Fetch Labs from backend
-  const fetchLabs = useCallback(async () => {
+  // Fetch Labs from backend (supports silent background update for 30s auto-refresh)
+  const fetchLabs = useCallback(async (isSilent = false) => {
     try {
-      setIsLoading(true);
+      if (!isSilent) {
+        setIsLoading(true);
+      } else {
+        setIsRefreshing(true);
+      }
       const res = await api.getLabs();
       if (res.labs) {
         setLabs(res.labs);
@@ -51,13 +59,37 @@ export const App: React.FC = () => {
     } catch (err) {
       console.error('Failed to fetch labs:', err);
     } finally {
-      setIsLoading(false);
+      if (!isSilent) setIsLoading(false);
+      setIsRefreshing(false);
     }
   }, []);
 
+  // Initial load
   useEffect(() => {
-    fetchLabs();
+    fetchLabs(false);
   }, [fetchLabs]);
+
+  // 30-Second Auto Refresh Timer
+  useEffect(() => {
+    if (!isAutoRefreshEnabled) return;
+
+    const timer = setInterval(() => {
+      setSecondsUntilNextRefresh((prev) => {
+        if (prev <= 1) {
+          fetchLabs(true);
+          return 30;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [fetchLabs, isAutoRefreshEnabled]);
+
+  const handleManualRefresh = () => {
+    setSecondsUntilNextRefresh(30);
+    fetchLabs(true);
+  };
 
   // Live Subnet Scan (ARP table + ICMP Ping sweep)
   const handleScanSubnet = async () => {
@@ -150,7 +182,30 @@ export const App: React.FC = () => {
           )}
 
           {/* Right Status Badges & Controls */}
-          <div className="flex items-center gap-3 font-mono text-xs">
+          <div className="flex items-center gap-2.5 font-mono text-xs">
+            {/* 30-Second Auto-Refresh Badge & Action */}
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] shadow-sm">
+              <button
+                onClick={handleManualRefresh}
+                disabled={isRefreshing}
+                title="Click to refresh now"
+                className="flex items-center gap-1.5 text-cyan-400 hover:text-cyan-300 transition-colors disabled:opacity-50 font-bold"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Auto-Sync</span>
+              </button>
+              <span className="text-slate-600">•</span>
+              <button
+                onClick={() => setIsAutoRefreshEnabled((prev) => !prev)}
+                title={isAutoRefreshEnabled ? 'Auto-refresh active every 30s (Click to pause)' : 'Auto-refresh paused (Click to resume)'}
+                className={`font-bold font-mono min-w-[24px] text-center px-1 rounded transition-colors ${
+                  isAutoRefreshEnabled ? 'text-emerald-400 hover:bg-emerald-500/10' : 'text-amber-400 hover:bg-amber-500/10'
+                }`}
+              >
+                {isAutoRefreshEnabled ? `${secondsUntilNextRefresh}s` : 'Paused'}
+              </button>
+            </div>
+
             <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px]">
               <span className="text-slate-400">Total PCs:</span>
               <span className="font-bold text-white">{totalWorkstations}</span>

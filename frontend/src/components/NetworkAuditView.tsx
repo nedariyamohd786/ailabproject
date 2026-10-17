@@ -44,10 +44,10 @@ export const NetworkAuditView: React.FC = () => {
   const [editSuccessMessage, setEditSuccessMessage] = useState<string | null>(null);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
-  // Fetch complete audit report
-  const fetchAuditData = useCallback(async () => {
+  // Fetch complete audit report (supports silent 30s auto-refresh)
+  const fetchAuditData = useCallback(async (isSilent = false) => {
     try {
-      setIsLoading(true);
+      if (!isSilent) setIsLoading(true);
       const res = await api.getAuditReport();
       if (res && res.devices) {
         setDevices(res.devices);
@@ -57,13 +57,20 @@ export const NetworkAuditView: React.FC = () => {
     } catch (err) {
       console.error('Failed to load network audit report:', err);
     } finally {
-      setIsLoading(false);
+      if (!isSilent) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchAuditData();
-  }, [fetchAuditData]);
+    fetchAuditData(false);
+    const interval = setInterval(() => {
+      // Don't disturb user if they are currently editing a device in the modal
+      if (!editingDevice) {
+        fetchAuditData(true);
+      }
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [fetchAuditData, editingDevice]);
 
   // Trigger Live Network Subnet Scan
   const handleTriggerScan = async () => {
