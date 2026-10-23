@@ -41,7 +41,7 @@ export const Sidebar: React.FC<Props> = ({
               IANT Palanpur
             </div>
             <div className="text-[11px] font-extrabold text-white mt-0.5">
-              Infrastructure Suite
+              AI Network Monitor
             </div>
           </div>
         )}

@@ -1,9 +1,9 @@
 @echo off
-title IANT Network Architect
+title IANT AI Network Monitor Dashboard
 cd /d "%~dp0"
 
 echo ====================================================================
-echo        IANT NETWORK ARCHITECT // Multi-Lab Infrastructure Monitor
+echo        IANT AI NETWORK MONITOR DASHBOARD // Multi-Lab Infrastructure Monitor
 echo ====================================================================
 echo.
 echo [*] Local Laptop URL:  http://localhost:8000/

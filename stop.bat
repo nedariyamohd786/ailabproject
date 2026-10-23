@@ -2,7 +2,7 @@
 setlocal
 
 echo ====================================================================
-echo        Stopping Real-Time Windows Laptop Monitor
+echo        Stopping IANT AI Network Monitor Dashboard
 echo ====================================================================
 echo.
 

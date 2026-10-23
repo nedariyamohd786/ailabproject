@@ -1,7 +1,7 @@
 @echo off
-title Push IANT Network Architect to GitHub
+title Push IANT AI Network Monitor Dashboard to GitHub
 echo ========================================================
-echo Pushing IANT Network Architect to GitHub (ailabproject)
+echo Pushing IANT AI Network Monitor Dashboard to GitHub (ailabproject)
 echo ========================================================
 echo.
 git push -u origin main

@@ -9,7 +9,7 @@ def test_get_labs_summary():
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "success"
-    assert data["architect_title"] == "IANT Network Architect"
+    assert data["architect_title"] == "IANT AI Network Monitor Dashboard"
     assert data["total_labs"] == 4
     assert data["total_workstations"] == 34
     assert len(data["labs"]) == 4

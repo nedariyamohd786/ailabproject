@@ -1,13 +1,13 @@
 # ailabproject
 
-## IANT Network Architect — Multi-Lab Monitoring & Topology Dashboard
+## IANT AI Network Monitor Dashboard — Multi-Lab Infrastructure Telemetry
 
 ### Overview
 A real-time academic infrastructure and workstation hardware telemetry command center built for IANT.
 Supports 4 computer laboratories with 34 workstations connected through dedicated network switches.
 
 - **Lab 1 (Software Lab)**: 11 Workstations • Netgear 24-Port 100Mbps Switch (`192.168.1.60` - `192.168.1.70`)
-- **Lab 2 (Basic Lab)**: 7 Workstations • TP-Link 8-Port Switch (`192.168.1.71` - `192.168.1.77`, Port 1 Uplink from Lab 1 Switch)
+- **Lab 2 (Basic Lab)**: 7 Workstations • TP-Link 8-Port Switch (`192.168.1.71` - `192.168.1.77`, Port 8 Uplink from Lab 1 Switch)
 - **Lab 3 (Air-Gapped / Hardware Lab)**: 8 Workstations (Isolated Offline, No Switch)
 - **Lab 4 (Systems & Hall Lab)**: 8 Workstations • TP-Link 12-Port Switch (`192.168.1.81` - `192.168.1.88`, Direct Router Cable)
 

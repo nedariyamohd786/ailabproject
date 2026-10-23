@@ -136,7 +136,7 @@ export const LabsDashboardView: React.FC<Props> = ({
 
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight flex items-center gap-3">
               <span className="bg-gradient-to-r from-cyan-400 via-teal-300 to-sky-400 bg-clip-text text-transparent">
-                IANT Network Architect
+                IANT AI Network Monitor Dashboard
               </span>
             </h1>
 

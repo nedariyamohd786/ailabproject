@@ -139,8 +139,8 @@ function getUplinkInfo(lab: LabItem): { label: string; sublabel: string; badge: 
   if (lab.id === 'lab-2') {
     return {
       label: 'From Lab 1 Switch',
-      sublabel: 'Uplink Cable for Internet → Port 1',
-      badge: 'Switch Uplink (Port 1)',
+      sublabel: 'Uplink Cable for Internet → Port 8',
+      badge: 'Switch Uplink (Port 8)',
       targetLabId: 'lab-1',
     };
   }
@@ -414,11 +414,11 @@ function SwitchNode({
                         return (
                           <div
                             key={col}
-                            title="Port 1: Internet Uplink Cable from Lab 1 Switch"
+                            title="Port 8: Internet Uplink Cable from Lab 1 Switch"
                             className="w-5 h-5 rounded-md border-2 border-amber-400 bg-amber-500/30 flex flex-col items-center justify-center shadow-[0_0_8px_#fbbf24]"
                           >
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />
-                            <span className="text-[6.5px] font-black text-amber-200 leading-none mt-0.5">1▲</span>
+                            <span className="text-[6.5px] font-black text-amber-200 leading-none mt-0.5">8▲</span>
                           </div>
                         );
                       }
@@ -607,7 +607,7 @@ function PcNode({
 
       {/* Label */}
       <span className={`text-[11px] font-bold font-mono ${isOnline ? 'text-emerald-300' : 'text-red-400'}`}>
-        {`PC-${device.switch_port}`}
+        {device.name ? device.name.split(' ')[0] : `PC-${device.switch_port}`}
       </span>
       <span className="text-[9px] text-slate-500 font-mono">
         {device.lab_id === 'lab-3' ? 'OFFLINE' : (device.ip.split('.').slice(-1)[0] !== '0' ? device.ip : '—')}

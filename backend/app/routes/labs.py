@@ -57,7 +57,7 @@ def get_all_labs():
 
     return {
         "status": "success",
-        "architect_title": "IANT Network Architect",
+        "architect_title": "IANT AI Network Monitor Dashboard",
         "infrastructure_name": "IANT Multi-Lab Enterprise Infrastructure",
         "total_labs": len(result),
         "total_workstations": total_pcs,
@@ -262,7 +262,7 @@ def get_full_topology():
 
     return {
         "status": "success",
-        "architect_title": "IANT Network Architect",
+        "architect_title": "IANT AI Network Monitor Dashboard",
         "gateway": core_router,
         "branches": switches
     }

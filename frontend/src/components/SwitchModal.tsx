@@ -100,7 +100,7 @@ export const SwitchModal: React.FC<Props> = ({
               {lab.id === 'lab-2' && (
                 <span className="text-amber-400 flex items-center gap-1 ml-2">
                   <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                  Amber = Uplink (Port 1)
+                  Amber = Uplink (Port 8)
                 </span>
               )}
             </span>
@@ -116,7 +116,7 @@ export const SwitchModal: React.FC<Props> = ({
             <div className={`grid gap-1.5 text-center font-mono ${totalPorts === 8 ? 'grid-cols-4' : totalPorts === 12 ? 'grid-cols-6' : 'grid-cols-12'}`}>
               {Array.from({ length: totalPorts / 2 }, (_, idx) => {
                 const portNum = idx * 2 + 1;
-                const isLab2Uplink = lab.id === 'lab-2' && portNum === 1;
+                const isLab2Uplink = lab.id === 'lab-2' && portNum === 8;
                 const dev = connectedPortMap.get(portNum);
                 const isConnected = !!dev || isLab2Uplink;
 
@@ -124,7 +124,7 @@ export const SwitchModal: React.FC<Props> = ({
                   return (
                     <div
                       key={portNum}
-                      title="Port 1: Uplink Cable from Lab 1 Switch (Core Internet Line)"
+                      title="Port 8: Uplink Cable from Lab 1 Switch (Core Internet Line)"
                       className="p-1.5 rounded flex flex-col items-center justify-center transition-all bg-amber-500/20 border border-amber-400/80 shadow-[0_0_8px_rgba(251,191,36,0.35)]"
                     >
                       <span className="w-2 h-2 rounded-full mb-1 bg-amber-400 animate-pulse" />
@@ -156,8 +156,23 @@ export const SwitchModal: React.FC<Props> = ({
             <div className={`grid gap-1.5 text-center font-mono ${totalPorts === 8 ? 'grid-cols-4' : totalPorts === 12 ? 'grid-cols-6' : 'grid-cols-12'}`}>
               {Array.from({ length: totalPorts / 2 }, (_, idx) => {
                 const portNum = (idx + 1) * 2;
+                const isLab2Uplink = lab.id === 'lab-2' && portNum === 8;
                 const dev = connectedPortMap.get(portNum);
-                const isConnected = !!dev;
+                const isConnected = !!dev || isLab2Uplink;
+
+                if (isLab2Uplink) {
+                  return (
+                    <div
+                      key={portNum}
+                      title="Port 8: Uplink Cable from Lab 1 Switch (Core Internet Line)"
+                      className="p-1.5 rounded flex flex-col items-center justify-center transition-all bg-amber-500/20 border border-amber-400/80 shadow-[0_0_8px_rgba(251,191,36,0.35)]"
+                    >
+                      <span className="w-2 h-2 rounded-full mb-1 bg-amber-400 animate-pulse" />
+                      <span className="text-[10px] text-amber-300 font-bold">{portNum} (Uplink)</span>
+                    </div>
+                  );
+                }
+
                 return (
                   <button
                     key={portNum}

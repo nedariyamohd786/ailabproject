@@ -149,7 +149,7 @@ export const App: React.FC = () => {
               </div>
               <div>
                 <div className="text-base font-extrabold tracking-wider text-white font-mono flex items-center gap-2">
-                  <span>IANT NETWORK ARCHITECT</span>
+                  <span>IANT AI NETWORK MONITOR DASHBOARD</span>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-black border ${
                     mainNavTab === 'lab-topology'
                       ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'

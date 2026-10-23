@@ -354,7 +354,7 @@ export const CentralHubGraphic: React.FC<Props> = ({
 
     const newCables: CableDef[] = [];
 
-    // 1. IANT Network Architect Hub (bottom center) -> ZTE Router (top center)
+    // 1. IANT AI Network Monitor Dashboard Hub (bottom center) -> ZTE Router (top center)
     const hubBot = rel(hubRect.left + hubRect.width / 2, hubRect.bottom);
     const routerTop = rel(rRect.left + rRect.width / 2, rRect.top);
     newCables.push({
@@ -660,7 +660,7 @@ export const CentralHubGraphic: React.FC<Props> = ({
           })}
         </svg>
 
-        {/* ─── LEVEL 1: IANT NETWORK ARCHITECT (TOP) ─── */}
+        {/* ─── LEVEL 1: IANT AI NETWORK MONITOR DASHBOARD (TOP) ─── */}
         <div
           ref={hubRef}
           className="relative z-10 flex flex-col items-center"
@@ -674,7 +674,7 @@ export const CentralHubGraphic: React.FC<Props> = ({
                 IANT Computer Education Palanpur
               </div>
               <h1 className="text-lg font-black text-white tracking-wide leading-tight">
-                IANT Network Architect
+                IANT AI Network Monitor Dashboard
               </h1>
               <div className="text-[10px] text-slate-400">
                 Primary ISP: <span className="text-cyan-300 font-bold">GTPL Broadband (80 Mbps Optical Plan)</span>
